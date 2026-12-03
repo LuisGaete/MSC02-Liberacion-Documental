@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Acceso denegado{% endblock %}
+{% block contenido %}
+<div class="panel" style="max-width:640px">
+  <span class="etiqueta e-error">Error 403 · Acceso denegado</span>
+  <h1 style="margin-top:12px">No tiene permiso para esta acción</h1>
+  <p class="sub">Su perfil de MSC-01 no autoriza esta pantalla u operación. El intento no cambió ningún dato.
+    Si cree que necesita este acceso, solicítelo a TI mediante un ticket.</p>
+  <div class="acciones"><a class="boton" href="{% url 'inicio' %}">Volver al inicio</a></div>
+</div>
+{% endblock %}

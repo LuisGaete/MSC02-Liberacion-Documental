@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Ingresar{% endblock %}
+{% block contenido %}
+<div class="login panel">
+  <div class="marca" style="color:inherit;margin-bottom:18px">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><circle cx="12" cy="5" r="3"/></svg></span>
+    <span><span class="marca-titulo" style="color:var(--tinta-fuerte)">MSC Chile <span class="codigo-ui" style="margin:0">MSC-02</span></span>
+    <span class="marca-sub" style="color:var(--suave)">Gestión de liberación documental · caso académico</span></span>
+  </div>
+  <h1>Ingresar</h1>
+  <p class="sub">Use su cuenta de MSC-01 (simulada).</p>
+  {% if form.errors %}<ul class="mensajes"><li class="m-error">Usuario o contraseña incorrectos.</li></ul>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <p><label for="id_username">Usuario</label><input type="text" name="username" id="id_username" autofocus required></p>
+    <p><label for="id_password">Contraseña</label><input type="password" name="password" id="id_password" required></p>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="boton" type="submit">Ingresar</button>
+  </form>
+  <p class="nota" style="margin-top:16px">Simulador del contrato de identidad de MSC-01 (EVA 2, sección 10).
+    En producción el ingreso y los perfiles los entrega el RBAC corporativo.</p>
+</div>
+{% endblock %}
