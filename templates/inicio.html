@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<h1>Hola, {{ user.get_full_name|default:user.username }}</h1>
+<p class="sub">Perfil: {{ perfiles_nombres|join:", "|default:"sin perfil asignado en MSC-01" }}</p>
+
+<div class="tarjetas">
+  {% if es_documentacion %}
+  {% endif %}
+  {% if es_documentacion or es_consulta or es_control_posterior %}
+  {% if es_documentacion or es_consulta %}
+  {% endif %}
+  <a class="tarjeta" href="{% url 'auditoria:historial' %}"><strong>Auditoría</strong>
+    <span>Quién cambió qué y cuándo. Solo lectura.</span></a>
+  {% endif %}
+  {% if es_control_posterior or es_consulta %}
+  {% endif %}
+  {% if es_ventanilla %}
+  {% endif %}
+</div>
+{% endblock %}

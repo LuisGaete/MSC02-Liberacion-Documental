@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Auditoría{% endblock %}
+{% block contenido %}
+<h1>Auditoría</h1>
+<p class="sub">Eventos de solo inserción: nadie puede editarlos ni borrarlos (RF15, RNF03).</p>
+<form class="buscador" method="get">
+  <select name="tipo"><option value="">Todos los tipos</option>
+    {% for t in tipos %}<option value="{{ t }}" {% if t == tipo %}selected{% endif %}>{{ t }}</option>{% endfor %}
+  </select>
+  {% if agregado %}<input type="hidden" name="agregado" value="{{ agregado }}">{% endif %}
+  <button class="boton secundario">Filtrar</button>
+  {% if agregado %}<a href="{% url 'auditoria:historial' %}">Quitar filtro de registro</a>{% endif %}
+</form>
+<div class="tabla"><table>
+  <thead><tr><th>Fecha</th><th>Evento</th><th>Actor</th><th>Registro</th><th>Detalle</th></tr></thead>
+  <tbody>
+  {% for e in pagina %}
+    <tr>
+      <td>{{ e.creado_en|date:"d-m-Y H:i:s" }}</td>
+      <td><strong>{{ e.tipo }}</strong></td>
+      <td>{{ e.actor }}</td>
+      <td class="mono">{{ e.agregado_tipo }}<br>{{ e.agregado_id|truncatechars:14 }}</td>
+      <td class="mono">{% for k, v in e.payload.items %}{{ k }}: {{ v }}<br>{% endfor %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5" class="nota">Sin eventos.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<div class="acciones" style="margin-top:12px">
+  {% if pagina.has_previous %}<a href="?p={{ pagina.previous_page_number }}&tipo={{ tipo }}&agregado={{ agregado }}">← Anteriores</a>{% endif %}
+  <span class="nota">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}<a href="?p={{ pagina.next_page_number }}&tipo={{ tipo }}&agregado={{ agregado }}">Siguientes →</a>{% endif %}
+</div>
+{% endblock %}
