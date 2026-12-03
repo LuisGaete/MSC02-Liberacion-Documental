@@ -1,0 +1,5 @@
+Django>=5.2,<6.0
+openpyxl>=3.1
+# Para la estación local y sus pruebas automatizadas:
+requests>=2.32
+cryptography>=43

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+db.sqlite3
+almacen_privado/
+staticfiles/
+datos_demo/
+estacion/estacion_datos/
+respaldos/
+restauracion_prueba/
