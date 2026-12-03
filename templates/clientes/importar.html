@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block titulo %}Importar clientes{% endblock %}
+{% block contenido %}
+<h1><span class="codigo-ui">UI-01</span>Importación de clientes</h1>
+<p class="sub">Solo se importan <strong>Nombre</strong>, <strong>RUT</strong> y <strong>Código SAP</strong>.
+  Las columnas VIP o fechas históricas se muestran, pero <strong>no crean reglas</strong>.</p>
+
+<div class="panel">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label for="archivo">Archivo .xlsx (máximo 10 MB)</label>
+    <div class="acciones">
+      <input type="file" name="archivo" id="archivo" accept=".xlsx" required>
+      <button class="boton secundario" name="accion" value="validar">Validar</button>
+    </div>
+    <p class="ayuda">Consejo: deje la columna Código SAP con formato Texto en Excel para conservar los ceros iniciales.</p>
+  </form>
+</div>
+
+{% if analisis and not analisis.error %}
+<div class="panel">
+  <h2 style="margin-top:0">{% if importado %}Resultado de la importación{% else %}Vista previa{% endif %} · {{ nombre_archivo }}</h2>
+  <div class="resumen">
+    <div class="cifra"><strong>{{ analisis.nuevas|length }}</strong><span>{% if importado %}clientes cargados{% else %}clientes nuevos{% endif %}</span></div>
+    <div class="cifra"><strong>{{ analisis.sin_cambios|length }}</strong><span>ya existían (sin cambios)</span></div>
+    <div class="cifra"><strong>{{ analisis.rechazadas|length }}</strong><span>filas rechazadas con motivo</span></div>
+  </div>
+  {% if analisis.columnas_ignoradas %}
+  <p class="nota">Columnas ignoradas (no crean reglas): {{ analisis.columnas_ignoradas|join:", " }}</p>
+  {% endif %}
+
+  {% if analisis.rechazadas %}
+  <h2>Filas rechazadas</h2>
+  <div class="tabla"><table>
+    <thead><tr><th>Fila</th><th>Nombre</th><th>RUT</th><th>Código SAP</th><th>Motivo</th></tr></thead>
+    <tbody>
+    {% for f in analisis.rechazadas %}
+      <tr><td>{{ f.fila }}</td><td>{{ f.nombre }}</td><td>{{ f.rut }}</td><td>{{ f.sap }}</td>
+          <td><span class="etiqueta e-error">{{ f.motivo }}</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+
+  {% if not importado and analisis.nuevas %}
+  <h2>Clientes que se cargarán</h2>
+  <div class="tabla"><table>
+    <thead><tr><th>Fila</th><th>Nombre</th><th>RUT</th><th>Código SAP</th></tr></thead>
+    <tbody>
+    {% for f in analisis.nuevas|slice:":50" %}
+      <tr><td>{{ f.fila }}</td><td>{{ f.nombre }}</td><td>{{ f.rut }}</td><td>{{ f.sap }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if analisis.nuevas|length > 50 %}<p class="nota">Se muestran las primeras 50 filas.</p>{% endif %}
+  {% endif %}
+
+  <div class="acciones" style="margin-top:16px">
+    {% if not importado %}
+    <form method="post">{% csrf_token %}
+      <button class="boton" name="accion" value="importar" {% if not analisis.nuevas %}disabled{% endif %}>Importar filas válidas</button>
+    </form>
+    {% endif %}
+    {% if analisis.rechazadas %}<a class="boton secundario" href="{% url 'clientes:observaciones' %}">Descargar observaciones</a>{% endif %}
+    {% if importado %}<a class="boton secundario" href="{% url 'clientes:lista' %}">Ver clientes</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

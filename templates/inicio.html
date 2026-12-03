@@ -6,8 +6,18 @@
 
 <div class="tarjetas">
   {% if es_documentacion %}
+  <a class="tarjeta" href="{% url 'clientes:importar' %}"><strong>UI-01 · Importar clientes</strong>
+    <span>Cargar el maestro desde Excel: nombre, RUT y código SAP.</span></a>
+  <a class="tarjeta" href="{% url 'reglas:crear' %}"><strong>UI-02 · Nueva regla de exención</strong>
+    <span>Exención de pago para el cliente que reserva, con respaldo de Finanzas.</span></a>
   {% endif %}
   {% if es_documentacion or es_consulta or es_control_posterior %}
+  <a class="tarjeta" href="{% url 'reglas:lista' %}"><strong>Reglas de exención</strong>
+    <span>Versiones, vigencia e historial de cada regla.</span></a>
+  <a class="tarjeta" href="{% url 'reglas:vigencia' %}"><strong>Verificar vigencia</strong>
+    <span>¿El cliente está exento en tal fecha y hora? (RF04)</span></a>
+  <a class="tarjeta" href="{% url 'clientes:lista' %}"><strong>Clientes</strong>
+    <span>Buscar por nombre, RUT o código SAP.</span></a>
   {% if es_documentacion or es_consulta %}
   {% endif %}
   <a class="tarjeta" href="{% url 'auditoria:historial' %}"><strong>Auditoría</strong>

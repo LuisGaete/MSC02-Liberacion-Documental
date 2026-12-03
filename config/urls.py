@@ -12,6 +12,8 @@ def inicio(request):
 urlpatterns = [
     path("", inicio, name="inicio"),
     path("identidad/", include("identidad.urls")),
+    path("clientes/", include("clientes.urls")),
+    path("reglas/", include("reglas.urls")),
     path("evidencias/", include("evidencias.urls")),
     path("auditoria/", include("auditoria.urls")),
     # Administración técnica (solo TI en el simulador; en producción los perfiles

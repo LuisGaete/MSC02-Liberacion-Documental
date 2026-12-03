@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block titulo %}Regla · {{ regla.cliente.nombre }}{% endblock %}
+{% block contenido %}
+<h1><span class="codigo-ui">UI-02</span>Exención de pago · {{ regla.cliente.nombre }}</h1>
+<p class="sub">SAP {{ regla.cliente.codigo_sap }} · RUT {{ regla.cliente.rut_formateado }} · Alcance {{ regla.get_alcance_display|lower }}</p>
+
+<div class="panel">
+  <dl class="grid-datos">
+    <dt>Versión actual</dt>
+    <dd>v{{ actual.numero }} <span class="etiqueta e-{{ actual.estado }}">{{ actual.get_estado_display }}</span></dd>
+    <dt>¿Exime hoy?</dt>
+    <dd>{% if vigente %}<span class="etiqueta e-ok">Sí, versión {{ activa.numero }}</span>
+        {% elif activa %}<span class="etiqueta e-alerta">Activa, pero fuera de su vigencia</span>
+        {% else %}<span class="etiqueta e-REEMPLAZADA">No: sin versión activa</span>{% endif %}</dd>
+    <dt>Vigencia</dt><dd>{{ actual.inicio|date:"d-m-Y H:i" }} → {{ actual.termino|date:"d-m-Y H:i" }} (hora de Chile)</dd>
+    <dt>Motivo</dt><dd>{{ actual.motivo }}</dd>
+    <dt>Solicitante de Finanzas</dt><dd>{{ actual.solicitante_finanzas|default:"— falta —" }}</dd>
+    <dt>Respaldo de Finanzas</dt>
+    <dd>{% if actual.respaldo %}<a href="{% url 'evidencias:descargar' actual.respaldo.pk %}">{{ actual.respaldo.nombre_original }}</a>
+        <span class="nota mono">SHA-256 {{ actual.respaldo.hash_sha256|truncatechars:20 }}</span>
+        {% else %}— falta —{% endif %}</dd>
+  </dl>
+
+  {% if es_documentacion %}
+  <div class="acciones" style="margin-top:16px">
+    {% if actual.estado == "BORRADOR" %}
+      <a class="boton secundario" href="{% url 'reglas:editar_borrador' regla.pk %}">Editar borrador</a>
+      <form method="post" action="{% url 'reglas:activar' regla.pk %}">{% csrf_token %}
+        <input type="hidden" name="base_numero" value="{{ actual.numero }}">
+        <button class="boton">Activar versión {{ actual.numero }}</button>
+      </form>
+    {% else %}
+      <a class="boton" href="{% url 'reglas:nueva_version' regla.pk %}">Crear nueva versión</a>
+    {% endif %}
+  </div>
+  {% if activa %}
+  <details style="margin-top:16px">
+    <summary class="boton peligro" style="display:inline-block">Desactivar exención</summary>
+    <form method="post" action="{% url 'reglas:desactivar' regla.pk %}" class="campos" style="margin-top:12px">
+      {% csrf_token %}{{ desactivar_form.base_numero }}
+      <div class="ancho"><label>Motivo</label>{{ desactivar_form.motivo }}</div>
+      <div><label>{{ desactivar_form.solicitante_finanzas.label }}</label>{{ desactivar_form.solicitante_finanzas }}</div>
+      <div class="ancho acciones"><button class="boton peligro">Confirmar desactivación</button>
+        <span class="nota">Crea una nueva versión; la historia se conserva.</span></div>
+    </form>
+  </details>
+  {% endif %}
+  {% endif %}
+</div>
+
+<h2>Historial de versiones</h2>
+<p class="nota">Las versiones publicadas no se editan: cada cambio crea la versión siguiente (RF03).</p>
+<div class="tabla"><table>
+  <thead><tr><th>Versión</th><th>Estado</th><th>Vigencia</th><th>Solicitante · respaldo</th><th>Autor · fecha</th><th>Cambio</th></tr></thead>
+  <tbody>
+  {% for v in versiones %}
+    <tr>
+      <td>v{{ v.numero }}</td>
+      <td><span class="etiqueta e-{{ v.estado }}">{{ v.get_estado_display }}</span></td>
+      <td>{{ v.inicio|date:"d-m-Y H:i" }}<br>{{ v.termino|date:"d-m-Y H:i" }}</td>
+      <td>{{ v.solicitante_finanzas|default:"—" }}<br>{% if v.respaldo %}<a href="{% url 'evidencias:descargar' v.respaldo.pk %}">{{ v.respaldo.nombre_original|truncatechars:28 }}</a>{% else %}<span class="nota">sin respaldo</span>{% endif %}</td>
+      <td>{{ v.autor }}<br><span class="nota">{{ v.creada_en|date:"d-m-Y H:i" }}</span></td>
+      <td>{{ v.comentario_cambio|default:v.motivo|truncatechars:60 }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p style="margin-top:12px"><a href="{% url 'auditoria:historial' %}?agregado={{ regla.pk }}">Ver eventos de auditoría de esta regla</a></p>
+{% endblock %}

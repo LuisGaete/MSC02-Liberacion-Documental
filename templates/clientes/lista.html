@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Clientes{% endblock %}
+{% block contenido %}
+<h1>Clientes</h1>
+<p class="sub">{{ total }} cliente{{ total|pluralize }}{% if q %} para «{{ q }}»{% endif %}. Buscar por nombre, RUT o código SAP.</p>
+<form class="buscador" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Nombre, RUT o código SAP">
+  <button class="boton secundario">Buscar</button>
+  {% if es_documentacion %}<a class="boton" href="{% url 'clientes:importar' %}">Importar desde Excel</a>{% endif %}
+</form>
+<div class="tabla"><table>
+  <thead><tr><th>Nombre</th><th>RUT</th><th>Código SAP</th><th>Reglas</th></tr></thead>
+  <tbody>
+  {% for c in clientes %}
+    <tr><td>{{ c.nombre }}</td><td>{{ c.rut_formateado }}</td><td class="mono">{{ c.codigo_sap }}</td>
+        <td><a href="{% url 'reglas:lista' %}?q={{ c.codigo_sap }}">ver</a></td></tr>
+  {% empty %}
+    <tr><td colspan="4" class="nota">No hay clientes. {% if es_documentacion %}Importe el maestro desde Excel.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

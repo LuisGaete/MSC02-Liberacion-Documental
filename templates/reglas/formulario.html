@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<h1><span class="codigo-ui">UI-02</span>{{ titulo }}</h1>
+{% if regla %}
+<p class="sub">{{ regla.cliente.nombre }} · SAP {{ regla.cliente.codigo_sap }} · {{ regla.get_alcance_display }}.
+  Usted está editando a partir de la <strong>versión {{ actual.numero }}</strong>; si otro analista guarda antes, recibirá un aviso de conflicto y nada se sobrescribe.</p>
+{% else %}
+<p class="sub">La regla se asocia al <strong>cliente que reserva</strong>, aunque pague otra empresa. No se activa sin el solicitante y el respaldo de Finanzas.</p>
+{% endif %}
+
+<div class="panel">
+  <form method="post" enctype="multipart/form-data" class="campos" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="ancho"><ul class="mensajes">{% for e in form.non_field_errors %}<li class="m-error">{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    {% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+    {% for campo in form.visible_fields %}
+      <div class="{% if campo.name == 'motivo' or campo.name == 'comentario_cambio' %}ancho{% endif %}">
+        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+        {{ campo }}
+        {% if campo.help_text %}<div class="ayuda">{{ campo.help_text }}</div>{% endif %}
+        {{ campo.errors }}
+      </div>
+    {% endfor %}
+    {% if modo == "nueva" and actual.respaldo %}
+      <p class="ancho nota">Si no adjunta un respaldo nuevo, se conserva el de la versión {{ actual.numero }}: {{ actual.respaldo.nombre_original }}.</p>
+    {% endif %}
+    <div class="ancho acciones">
+      <button class="boton secundario" name="accion" value="borrador">Guardar borrador</button>
+      <button class="boton" name="accion" value="activar">{% if es_nueva %}Guardar y activar{% else %}Activar nueva versión{% endif %}</button>
+      <a href="{% if regla %}{% url 'reglas:detalle' regla.pk %}{% else %}{% url 'reglas:lista' %}{% endif %}">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
