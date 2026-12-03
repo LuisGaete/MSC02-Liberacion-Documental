@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}No encontrado{% endblock %}
+{% block contenido %}
+<div class="panel" style="max-width:640px">
+  <span class="etiqueta e-alerta">Error 404 · No encontrado</span>
+  <h1 style="margin-top:12px">La página o el registro no existe</h1>
+  <p class="sub">Revise el enlace o vuelva a buscar desde el inicio.</p>
+  <div class="acciones"><a class="boton" href="{% url 'inicio' %}">Volver al inicio</a></div>
+</div>
+{% endblock %}
