@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Verificar vigencia{% endblock %}
+{% block contenido %}
+<h1>Verificar vigencia de exención</h1>
+<p class="sub">Responde si un cliente está exento de pago en un momento dado (RF04). Sirve para probar CP-05.
+  No es la consulta de ventanilla: esa genera una decisión con número único y llega en el Sprint 2.</p>
+<div class="panel">
+  <form method="get" class="campos">
+    <div><label>Código SAP</label><input type="text" name="sap" value="{{ sap }}" required></div>
+    <div><label>Operación</label><select name="operacion">
+      {% for valor, nombre in operaciones %}<option value="{{ valor }}" {% if valor == operacion %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select></div>
+    <div><label>Momento (vacío = ahora)</label><input type="datetime-local" name="momento" value="{{ momento }}"></div>
+    <div class="acciones" style="align-self:end"><button class="boton">Verificar</button></div>
+  </form>
+</div>
+{% if resultado %}
+<div class="panel">
+  <p class="nota">{{ resultado.cliente }} · {{ resultado.momento|date:"d-m-Y H:i" }} (hora de Chile)</p>
+  {% if resultado.version %}
+    <div class="decision e-ok">Exento de pago · regla versión {{ resultado.version.numero }}</div>
+    <p class="nota">Vigente desde {{ resultado.version.inicio|date:"d-m-Y H:i" }} hasta {{ resultado.version.termino|date:"d-m-Y H:i" }}. Aduanas se verifica igual.</p>
+  {% else %}
+    <div class="decision e-REEMPLAZADA">Sin exención: se aplica el flujo normal de pago</div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
