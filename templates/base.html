@@ -57,6 +57,14 @@
     </a>
     {% endif %}
     {% if es_ventanilla %}
+    <a href="{% url 'atencion:consulta' %}" class="pestana{% if seccion == 'consulta' %} activa{% endif %}">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span><span class="p-titulo">UI-03 Consulta <i class="sprint s2">S2</i></span><span class="p-sub">Decisión congelada</span></span>
+    </a>
+    <a href="{% url 'atencion:mis_atenciones' %}" class="pestana{% if seccion == 'mis' %} activa{% endif %}">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+      <span><span class="p-titulo">UI-04/05 Atenciones <i class="sprint s2">S2</i></span><span class="p-sub">Entrega BL y rechazo</span></span>
+    </a>
     {% endif %}
     {% if es_ventanilla or es_documentacion or es_consulta %}
     {% endif %}

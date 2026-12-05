@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block titulo %}Atención {{ d.numero }}{% endblock %}
+{% block contenido %}
+<h1><span class="codigo-ui">UI-04</span>Atención · {{ d.cliente.nombre }}</h1>
+<p class="sub">Booking {{ d.booking.codigo_booking }} · {{ d.get_operacion_display }} · decisión <span class="mono">{{ d.numero }}</span>
+  emitida a las {{ d.emitida_en|date:"H:i" }}</p>
+
+<div id="aviso-estado">{% if estado.aviso %}<ul class="mensajes"><li class="m-error">{{ estado.aviso }}</li></ul>{% endif %}</div>
+
+{% for otra in en_curso %}
+<ul class="mensajes"><li class="m-warning">Atención en curso: {{ otra.actor }} abrió este booking a las {{ otra.emitida_en|date:"H:i" }}
+  (decisión {{ otra.numero }}). Continúe solo si se trata de otro documento del mismo booking.</li></ul>
+{% endfor %}
+
+<div class="panel">
+  {% if d.con_exencion %}
+    <div class="decision e-ok">Liberado: exento de pago · regla versión {{ d.snapshot.version }}</div>
+  {% else %}
+    <div class="decision e-REEMPLAZADA">Sin exención: corresponde el flujo normal de pago</div>
+  {% endif %}
+  <dl class="grid-datos" style="margin-top:14px">
+    <dt>Estado</dt><dd><span class="etiqueta e-{% if d.estado == 'VIGENTE' %}ok{% elif d.estado == 'ENTREGADA' %}ACTIVA{% else %}error{% endif %}">{{ d.get_estado_display }}</span></dd>
+    <dt>Ventana de atención</dt><dd>hasta las {{ d.expira_en|date:"H:i" }} (30 minutos, sin superar el término de la regla)</dd>
+    {% if d.con_exencion %}<dt>Vigencia de la regla</dt><dd>{{ d.version.inicio|date:"d-m-Y H:i" }} → {{ d.version.termino|date:"d-m-Y H:i" }}</dd>{% endif %}
+    <dt>Qué significa</dt><dd class="nota">Esta respuesta no cambia durante la ventana aunque Documentación edite la regla.
+      Si Finanzas revoca la exención, la decisión queda superada y verá un aviso aquí.</dd>
+  </dl>
+</div>
+
+{% if d.estado == "ENTREGADA" %}
+<div class="panel">
+  <h2 style="margin-top:0">Entrega registrada</h2>
+  <dl class="grid-datos">
+    <dt>Folio del BL</dt><dd class="mono">{{ d.entrega.folio_bl }}</dd>
+    <dt>Representante</dt><dd>{{ d.entrega.representante_nombre }} · {{ d.entrega.representante_rut }}</dd>
+    <dt>Registrada</dt><dd>{{ d.entrega.entregada_en|date:"d-m-Y H:i:s" }} por {{ d.entrega.operador }}</dd>
+  </dl>
+</div>
+{% elif d.estado == "RECHAZADA" %}
+<div class="panel"><h2 style="margin-top:0">Rechazo registrado</h2>
+  <p>{{ d.rechazo.get_motivo_display }}{% if d.rechazo.comentario %} · {{ d.rechazo.comentario }}{% endif %}</p></div>
+{% endif %}
+
+{% if abierta and d.con_exencion %}
+<div class="panel">
+  <h2 style="margin-top:0">1 · Preparar la atención</h2>
+  <p class="nota">Se guarda en el servidor: si se corta la luz o la red, lo subido no se pierde. Guardar no registra una entrega.</p>
+  <form method="post" action="{% url 'atencion:preparar' d.pk %}" enctype="multipart/form-data" class="campos">
+    {% csrf_token %}
+    <div><label>{{ prep_form.representante_nombre.label }}</label>{{ prep_form.representante_nombre }}</div>
+    <div><label>{{ prep_form.representante_rut.label }}</label>{{ prep_form.representante_rut }}</div>
+    <div><label>{{ prep_form.identificacion.label }}</label>{{ prep_form.identificacion }}
+      {% if prep.identificacion %}<div class="ayuda">Adjunto: {{ prep.identificacion.nombre_original }}</div>{% endif %}</div>
+    <div><label>{{ prep_form.poder.label }}</label>{{ prep_form.poder }}
+      {% if prep.poder %}<div class="ayuda">Adjunto: {{ prep.poder.nombre_original }}</div>{% endif %}</div>
+    <div><label>{{ prep_form.pdi.label }}</label>{{ prep_form.pdi }}</div>
+    <div><label>{{ prep_form.aduanas.label }}</label>{{ prep_form.aduanas }}</div>
+    <div class="ancho acciones"><button class="boton secundario">Guardar preparación</button></div>
+  </form>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">2 · Emitir el BL en el sistema externo y confirmar la entrega</h2>
+  {% if faltantes %}
+    <p class="nota">Antes de confirmar falta: {{ faltantes|join:"; " }}.</p>
+  {% endif %}
+  <form method="post" action="{% url 'atencion:confirmar' d.pk %}" class="campos" onsubmit="this.querySelector('button').disabled=true">
+    {% csrf_token %}{{ entrega_form.clave }}
+    <div><label>{{ entrega_form.folio_bl.label }}</label>{{ entrega_form.folio_bl }}<div class="ayuda">{{ entrega_form.folio_bl.help_text }}</div></div>
+    <div class="acciones" style="align-self:end"><button class="boton">Confirmar entrega</button></div>
+  </form>
+</div>
+{% endif %}
+
+{% if d.estado == "VIGENTE" or d.estado == "SUPERADA" %}
+<div class="panel">
+  <h2 style="margin-top:0"><span class="codigo-ui">UI-05</span>Registrar rechazo</h2>
+  <form method="post" action="{% url 'atencion:rechazar' d.pk %}" class="campos">
+    {% csrf_token %}{{ rechazo_form.clave }}
+    <div><label>Motivo</label>{{ rechazo_form.motivo }}</div>
+    <div><label>Comentario</label>{{ rechazo_form.comentario }}</div>
+    <div class="ancho acciones"><button class="boton peligro">Registrar rechazo</button></div>
+  </form>
+</div>
+{% endif %}
+
+<p><a href="{% url 'atencion:consulta' %}">Nueva consulta</a> · <a href="{% url 'atencion:mis_atenciones' %}">Mis atenciones de hoy</a></p>
+
+{% if d.estado == "VIGENTE" %}
+<script>
+// Consulta el estado cada 10 segundos: si Finanzas revoca la exención, se avisa sin recargar (anexo, Parte C).
+(function () {
+  const url = "{% url 'atencion:estado' d.pk %}";
+  setInterval(async function () {
+    try {
+      const r = await fetch(url, {credentials: "same-origin"});
+      if (!r.ok) return;
+      const e = await r.json();
+      if (e.aviso) {
+        document.getElementById("aviso-estado").innerHTML =
+          '<ul class="mensajes"><li class="m-error"></li></ul>';
+        document.querySelector("#aviso-estado li").textContent = e.aviso;
+      }
+    } catch (err) { /* sin conexión: el servidor igual bloquea la confirmación */ }
+  }, 10000);
+})();
+</script>
+{% endif %}
+{% endblock %}

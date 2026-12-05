@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Consulta en ventanilla{% endblock %}
+{% block contenido %}
+<h1><span class="codigo-ui">UI-03</span>Consulta de exención</h1>
+<p class="sub">Busque por RUT, nombre, código SAP o booking. Consultar no entrega nada: genera una decisión con número único.</p>
+
+{% if solicitud %}
+<ul class="mensajes"><li class="m-info">Retomando la solicitud recibida en contingencia a las {{ solicitud.hora_local|date:"d-m-Y H:i" }}
+  ({{ solicitud.representante_nombre|default:"representante sin nombre" }}). La decisión se toma ahora, con la regla vigente.</li></ul>
+{% endif %}
+
+<form class="buscador" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="RUT, nombre, código SAP o booking" autofocus>
+  {% if solicitud %}<input type="hidden" name="solicitud" value="{{ solicitud.pk }}">{% endif %}
+  <button class="boton">Buscar</button>
+</form>
+
+{% if resultado %}
+  {% if resultado.ambiguo and not elegido %}
+  <div class="panel">
+    <h2 style="margin-top:0">Varios clientes coinciden con «{{ resultado.texto }}»</h2>
+    <p class="nota">Elija explícitamente el cliente que reserva. No se elige uno por defecto.</p>
+    <div class="tabla"><table>
+      <thead><tr><th>Nombre</th><th>RUT</th><th>Código SAP</th><th></th></tr></thead>
+      <tbody>{% for c in resultado.clientes %}
+        <tr><td>{{ c.nombre }}</td><td>{{ c.rut_formateado }}</td><td class="mono">{{ c.codigo_sap }}</td>
+            <td><a class="boton secundario" href="?q={{ q|urlencode }}&cliente={{ c.pk }}{% if solicitud %}&solicitud={{ solicitud.pk }}{% endif %}">Elegir</a></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </div>
+  {% elif not elegido %}
+  <div class="panel"><p>No se encontró un cliente ni un booking registrado para «{{ resultado.texto }}».</p>
+    <p class="nota">Si es un booking nuevo, busque primero al cliente que reserva (por RUT o SAP) y asócielo al consultar.
+      No se asume ninguna exención.</p></div>
+  {% endif %}
+{% endif %}
+
+{% if elegido %}
+<div class="panel">
+  <h2 style="margin-top:0">{{ elegido.nombre }}</h2>
+  <p class="nota">RUT {{ elegido.rut_formateado }} · SAP {{ elegido.codigo_sap }}{% if resultado.criterio %} · encontrado por {{ resultado.criterio }}{% endif %}</p>
+  <form method="post" action="{% url 'atencion:emitir' %}" class="campos">
+    {% csrf_token %}{{ form.cliente_id }}{{ form.solicitud_id }}
+    <div><label for="id_booking">Booking</label>
+      <input type="text" name="booking" id="id_booking" list="bookings" value="{{ form.booking.value|default:'' }}" required>
+      <datalist id="bookings">{% for b in bookings %}<option value="{{ b.codigo_booking }}">{% endfor %}</datalist>
+      <div class="ayuda">{{ form.booking.help_text }}</div></div>
+    <div><label for="id_operacion">Operación</label>{{ form.operacion }}</div>
+    <div class="ancho acciones"><button class="boton">Consultar exención</button>
+      <span class="nota">La exención omite solo el pago. Aduanas se verifica siempre.</span></div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

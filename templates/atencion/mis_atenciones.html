@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Mis atenciones de hoy{% endblock %}
+{% block contenido %}
+<h1>Mis atenciones de hoy</h1>
+<p class="sub"><a class="boton" href="{% url 'atencion:consulta' %}">Nueva consulta</a></p>
+<div class="tabla"><table>
+  <thead><tr><th>Decisión</th><th>Hora</th><th>Cliente · booking</th><th>Resultado</th><th>Estado</th></tr></thead>
+  <tbody>{% for d in decisiones %}
+    <tr><td><a class="mono" href="{% url 'atencion:atencion' d.pk %}">{{ d.numero }}</a></td>
+        <td>{{ d.emitida_en|date:"H:i" }}</td>
+        <td>{{ d.cliente.nombre }}<br><span class="nota">{{ d.booking.codigo_booking }}</span></td>
+        <td>{{ d.get_resultado_display }}</td>
+        <td>{{ d.get_estado_display }}{% if d.estado == "VIGENTE" and d.expira_en < ahora %} (ventana vencida){% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="nota">Sin atenciones hoy.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}
