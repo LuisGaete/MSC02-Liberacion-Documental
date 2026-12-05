@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}Contingencia{% endblock %}
+{% block contenido %}
+<h1><span class="codigo-ui">UI-08</span>Solicitudes recibidas en contingencia</h1>
+<p class="sub">Incorporadas desde las estaciones locales. <strong>Conciliada no es entregada</strong>: cada una exige una nueva
+  decisión con la regla vigente y repetir PDI y aduanas.</p>
+
+{% if incidentes %}
+<h2>Incidentes</h2>
+<div class="tabla"><table>
+  <thead><tr><th>Incidente</th><th>Estación</th><th>Inicio declarado</th><th>Total</th><th>Conciliadas</th><th>En conflicto</th><th>Atendidas</th></tr></thead>
+  <tbody>{% for i, r in incidentes %}
+    <tr><td class="mono">{{ i.codigo_local }}</td><td>{{ i.estacion.nombre }}</td><td>{{ i.inicio_declarado|date:"d-m-Y H:i" }}</td>
+        <td>{{ r.total }}</td><td>{{ r.CONCILIADA }}</td><td>{{ r.CONFLICTO }}</td><td>{{ r.ATENDIDA }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endif %}
+
+<h2>Solicitudes</h2>
+<form class="buscador" method="get">
+  <select name="estado"><option value="">Todos los estados</option>
+    {% for v, n in estados %}<option value="{{ v }}" {% if v == estado %}selected{% endif %}>{{ n }}</option>{% endfor %}
+  </select><button class="boton secundario">Filtrar</button>
+</form>
+<div class="tabla"><table>
+  <thead><tr><th>Hora local</th><th>Estación · operador</th><th>Cliente · booking</th><th>Representante</th><th>Estado</th><th></th></tr></thead>
+  <tbody>{% for s in solicitudes %}
+    <tr><td>{{ s.hora_local|date:"d-m-Y H:i" }}</td>
+        <td>{{ s.estacion.estacion_id }}<br><span class="nota">{{ s.operador_declarado }}</span></td>
+        <td>{{ s.cliente.nombre|default:s.cliente_sap }}<br><span class="nota">{{ s.codigo_booking }}</span></td>
+        <td>{{ s.representante_nombre }}</td>
+        <td><span class="etiqueta {% if s.estado == 'CONFLICTO' %}e-error{% elif s.estado == 'ATENDIDA' %}e-ok{% else %}e-alerta{% endif %}">{{ s.get_estado_display }}</span></td>
+        <td><a href="{% url 'continuidad:detalle' s.pk %}">ver</a>
+          {% if es_ventanilla and s.estado == 'CONCILIADA' %} · <a href="{% url 'atencion:consulta' %}?solicitud={{ s.pk }}">retomar atención</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="nota">Sin solicitudes de contingencia.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}
