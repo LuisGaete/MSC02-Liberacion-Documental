@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Solicitud de contingencia{% endblock %}
+{% block contenido %}
+<h1>Solicitud de contingencia</h1>
+<p class="sub">Estación {{ s.estacion.nombre }} · incidente <span class="mono">{{ s.incidente.codigo_local }}</span> · UUID local <span class="mono">{{ s.uuid_local }}</span></p>
+<div class="panel">
+  <dl class="grid-datos">
+    <dt>Estado</dt><dd><span class="etiqueta {% if s.estado == 'CONFLICTO' %}e-error{% elif s.estado == 'ATENDIDA' %}e-ok{% else %}e-alerta{% endif %}">{{ s.get_estado_display }}</span></dd>
+    {% if s.motivo_conflicto %}<dt>Motivo del conflicto</dt><dd>{{ s.motivo_conflicto }}</dd>{% endif %}
+    {% if s.resolucion %}<dt>Resolución</dt><dd>{{ s.resolucion }} · {{ s.resuelta_por }}</dd>{% endif %}
+    <dt>Hora local declarada</dt><dd>{{ s.hora_local|date:"d-m-Y H:i:s" }} (desfase conocido {{ s.desfase_segundos }} s)</dd>
+    <dt>Recibida en el centro</dt><dd>{{ s.recibida_en|date:"d-m-Y H:i:s" }} · sincronizó {{ s.operador_envio }}</dd>
+    <dt>Operador del turno</dt><dd>{{ s.operador_declarado }}</dd>
+    <dt>Cliente declarado</dt><dd>{{ s.cliente|default:"no reconocido" }} · SAP {{ s.cliente_sap|default:"—" }} · RUT {{ s.cliente_rut|default:"—" }}</dd>
+    <dt>Booking · operación</dt><dd>{{ s.codigo_booking|default:"—" }} · {{ s.operacion|default:"—" }}</dd>
+    <dt>Representante</dt><dd>{{ s.representante_nombre|default:"—" }} · {{ s.representante_rut|default:"—" }}</dd>
+    <dt>Folio pendiente</dt><dd>{{ s.folio_pendiente|default:"—" }}</dd>
+    <dt>Adjuntos</dt><dd>{% for a in adjuntos %}{{ a.evidencia.get_tipo_display }} <span class="nota mono">{{ a.evidencia.hash_sha256|truncatechars:18 }}</span><br>{% empty %}—{% endfor %}</dd>
+    <dt>Decisiones al retomar</dt><dd>{% for d in decisiones %}<span class="mono">{{ d.numero }}</span> ({{ d.get_estado_display }}) {% empty %}aún no retomada{% endfor %}</dd>
+  </dl>
+  {% if es_ventanilla and s.estado == 'CONCILIADA' %}
+  <div class="acciones" style="margin-top:14px"><a class="boton" href="{% url 'atencion:consulta' %}?solicitud={{ s.pk }}">Retomar atención con la regla vigente</a></div>
+  {% endif %}
+</div>
+{% if s.estado == 'CONFLICTO' and es_documentacion %}
+<div class="panel">
+  <h2 style="margin-top:0">Resolver conflicto</h2>
+  <form method="post">{% csrf_token %}
+    <label>Cómo se resolvió</label><textarea name="resolucion" rows="2" required></textarea>
+    <div class="acciones"><button class="boton">Marcar como resuelto</button>
+      <span class="nota">Ninguna entrega existente se modifica.</span></div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
