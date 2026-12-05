@@ -49,7 +49,9 @@ INSTALLED_APPS = [
     "evidencias",
     "clientes",
     "reglas",
+    "atencion",
     "continuidad",
+    "integracion",
 ]
 
 MIDDLEWARE = [
