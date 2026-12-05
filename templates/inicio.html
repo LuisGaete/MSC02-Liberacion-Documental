@@ -19,6 +19,8 @@
   <a class="tarjeta" href="{% url 'clientes:lista' %}"><strong>Clientes</strong>
     <span>Buscar por nombre, RUT o código SAP.</span></a>
   {% if es_documentacion or es_consulta %}
+  <a class="tarjeta" href="{% url 'continuidad:lista' %}"><strong>Contingencia</strong>
+    <span>Solicitudes recibidas sin conexión y conflictos por resolver.</span></a>
   {% endif %}
   <a class="tarjeta" href="{% url 'auditoria:historial' %}"><strong>Auditoría</strong>
     <span>Quién cambió qué y cuándo. Solo lectura.</span></a>
@@ -30,6 +32,8 @@
     <span>Buscar por RUT, nombre, SAP o booking y obtener una decisión estable.</span></a>
   <a class="tarjeta" href="{% url 'atencion:mis_atenciones' %}"><strong>UI-04 · Mis atenciones de hoy</strong>
     <span>Preparar, confirmar la entrega con folio o registrar un rechazo.</span></a>
+  <a class="tarjeta" href="{% url 'continuidad:lista' %}"><strong>UI-08 · Solicitudes de contingencia</strong>
+    <span>Retomar las atenciones recibidas durante una caída.</span></a>
   {% endif %}
 </div>
 {% endblock %}
