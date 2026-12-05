@@ -26,6 +26,10 @@
   {% if es_control_posterior or es_consulta %}
   {% endif %}
   {% if es_ventanilla %}
+  <a class="tarjeta" href="{% url 'atencion:consulta' %}"><strong>UI-03 · Nueva atención</strong>
+    <span>Buscar por RUT, nombre, SAP o booking y obtener una decisión estable.</span></a>
+  <a class="tarjeta" href="{% url 'atencion:mis_atenciones' %}"><strong>UI-04 · Mis atenciones de hoy</strong>
+    <span>Preparar, confirmar la entrega con folio o registrar un rechazo.</span></a>
   {% endif %}
 </div>
 {% endblock %}
