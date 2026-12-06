@@ -28,6 +28,8 @@
     <span>Quién cambió qué y cuándo. Solo lectura.</span></a>
   {% endif %}
   {% if es_control_posterior or es_consulta %}
+  <a class="tarjeta" href="{% url 'control:lista' %}"><strong>UI-06 · Control posterior</strong>
+    <span>Revisar entregas e imputar una liberación errónea dentro de un año.</span></a>
   {% endif %}
   {% if es_ventanilla %}
   <a class="tarjeta" href="{% url 'atencion:consulta' %}"><strong>UI-03 · Nueva atención</strong>
