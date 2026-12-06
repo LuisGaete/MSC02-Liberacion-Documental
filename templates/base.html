@@ -73,6 +73,10 @@
     </a>
     {% endif %}
     {% if es_control_posterior or es_consulta %}
+    <a href="{% url 'control:lista' %}" class="pestana{% if seccion == 'control' %} activa{% endif %}">
+      <svg viewBox="0 0 24 24"><path d="M7.86 2h8.28L22 7.86v8.28L16.14 22H7.86L2 16.14V7.86z"/><path d="M12 8v4M12 16h.01"/></svg>
+      <span><span class="p-titulo">UI-06 Control posterior <i class="sprint s3">S3</i></span><span class="p-sub">Imputación y gestión externa</span></span>
+    </a>
     {% endif %}
     {% if es_documentacion or es_consulta or es_control_posterior %}
     <a href="{% url 'auditoria:historial' %}" class="pestana{% if seccion == 'auditoria' %} activa{% endif %}">

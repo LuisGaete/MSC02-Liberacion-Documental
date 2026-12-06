@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titulo %}Entrega {{ e.folio_bl }}{% endblock %}
+{% block contenido %}
+<h1><span class="codigo-ui">UI-06</span>Entrega {{ e.folio_bl }}</h1>
+<p class="sub">{{ e.decision.cliente.nombre }} · decisión <span class="mono">{{ e.decision.numero }}</span> · booking {{ e.decision.booking.codigo_booking }}</p>
+
+{% if e.revocada_despues_en %}
+<ul class="mensajes"><li class="m-warning">Finanzas revocó la exención el {{ e.revocada_despues_en|date:"d-m-Y H:i" }},
+  después de esta entrega. La entrega fue válida en su momento; revise si corresponde imputarla.</li></ul>
+{% endif %}
+
+<div class="panel">
+  <dl class="grid-datos">
+    <dt>Entregada</dt><dd>{{ e.entregada_en|date:"d-m-Y H:i:s" }} por {{ e.operador }}</dd>
+    <dt>Regla aplicada</dt><dd>versión {{ e.decision.snapshot.version }} · {{ e.decision.snapshot.motivo }} · solicitó {{ e.decision.snapshot.solicitante_finanzas }}</dd>
+    <dt>Representante</dt><dd>{{ e.representante_nombre }} · {{ e.representante_rut }}</dd>
+    <dt>Verificaciones</dt><dd>PDI {{ e.get_pdi_display|lower }} · aduanas {{ e.get_aduanas_display|lower }}</dd>
+    <dt>Respaldos</dt><dd>
+      {% if es_control %}<a href="{% url 'evidencias:descargar' e.identificacion.pk %}">Cédula</a> ·
+      <a href="{% url 'evidencias:descargar' e.poder.pk %}">Poder notarial</a>
+      <span class="nota">(cada lectura queda auditada)</span>
+      {% else %}<span class="nota">Visibles para Control posterior.</span>{% endif %}</dd>
+    <dt>Plazo para imputar</dt><dd>hasta el {{ limite|date:"d-m-Y" }} inclusive (un año calendario)</dd>
+  </dl>
+</div>
+
+{% if imputacion %}
+<div class="panel">
+  <h2 style="margin-top:0">Imputación</h2>
+  <dl class="grid-datos">
+    <dt>Registrada</dt><dd>{{ imputacion.creada_en|date:"d-m-Y H:i" }} por {{ imputacion.autor }}</dd>
+    <dt>Motivo</dt><dd>{{ imputacion.motivo }}{% if imputacion.comentario %} · {{ imputacion.comentario }}{% endif %}</dd>
+    <dt>Invalidación del BL</dt><dd>
+      {% if imputacion.gestion_externa == "CONFIRMADA" %}
+        <span class="etiqueta e-ok">Confirmada</span> referencia {{ imputacion.referencia_externa }} ·
+        <a href="{% url 'evidencias:descargar' imputacion.constancia.pk %}">constancia</a>
+      {% else %}<span class="etiqueta e-alerta">Pendiente en el sistema externo</span>{% endif %}</dd>
+  </dl>
+  <p class="nota">La imputación es lógica: anula la liberación en MSC-02, pero el BL físico se invalida en el sistema externo.</p>
+  {% if es_control and imputacion.gestion_externa == "PENDIENTE" %}
+  <form method="post" action="{% url 'control:confirmar_externa' e.pk %}" enctype="multipart/form-data" class="campos" style="margin-top:12px">
+    {% csrf_token %}
+    <div><label>Referencia en el sistema externo</label><input type="text" name="referencia" required></div>
+    <div><label>Constancia (PDF, JPG o PNG)</label><input type="file" name="constancia" required></div>
+    <div class="ancho acciones"><button class="boton">Registrar invalidación externa</button></div>
+  </form>
+  {% endif %}
+</div>
+{% elif es_control %}
+<div class="panel">
+  <h2 style="margin-top:0">Imputar esta entrega</h2>
+  {% if impedimento %}
+    <ul class="mensajes"><li class="m-warning">{{ impedimento }}</li></ul>
+  {% else %}
+  <form method="post" action="{% url 'control:imputar' e.pk %}" class="campos">
+    {% csrf_token %}
+    <div class="ancho"><label>Motivo</label><input type="text" name="motivo" required maxlength="300"></div>
+    <div class="ancho"><label>Comentario</label><textarea name="comentario" rows="2"></textarea></div>
+    <div class="ancho acciones"><button class="boton peligro">Imputar entrega</button>
+      <span class="nota">La decisión y la entrega originales se conservan.</span></div>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+<p><a href="{% url 'control:lista' %}">Volver a control posterior</a></p>
+{% endblock %}
