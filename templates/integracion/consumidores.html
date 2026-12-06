@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}API y consumidores{% endblock %}
+{% block contenido %}
+<h1>API de consulta por código SAP</h1>
+<p class="sub"><span class="mono">GET /api/v1/clientes/{codigo_sap}/exencion</span> con encabezado <span class="mono">X-API-Key</span>.
+  Solo lectura. Contrato: <a href="{% url 'integracion:openapi' %}">openapi.yaml</a>.
+  Las credenciales las administra TI con <span class="mono">python manage.py credencial_api</span>; aquí no se muestran secretos.</p>
+
+<div class="tabla"><table>
+  <thead><tr><th>Consumidor</th><th>Límite</th><th>Credenciales</th><th>Consultas 24 h</th><th>Rechazadas por límite 24 h</th></tr></thead>
+  <tbody>{% for f in filas %}
+    <tr><td><strong>{{ f.c.nombre }}</strong>{% if not f.c.activo %} <span class="etiqueta e-error">inactivo</span>{% endif %}</td>
+        <td>{{ f.c.limite }} / min</td>
+        <td>{% for k in f.credenciales %}
+              <span class="mono">{{ k.prefijo }}</span>
+              {% if k.revocada_en %}<span class="etiqueta e-error">revocada</span>
+              {% elif k.vence_en < ahora %}<span class="etiqueta e-REEMPLAZADA">vencida</span>
+              {% else %}<span class="etiqueta e-ok">vigente hasta {{ k.vence_en|date:"d-m-Y" }}</span>{% endif %}<br>
+            {% empty %}<span class="nota">sin credenciales</span>{% endfor %}</td>
+        <td>{{ f.usos_24h }}</td><td>{{ f.rechazos_429_24h }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="nota">Sin consumidores registrados.</td></tr>{% endfor %}</tbody>
+</table></div>
+
+<h2>Últimas consultas</h2>
+<div class="tabla"><table>
+  <thead><tr><th>Hora</th><th>Consumidor · prefijo</th><th>SAP</th><th>Estado HTTP</th><th>Decisión</th><th>Request ID</th></tr></thead>
+  <tbody>{% for u in ultimos %}
+    <tr><td>{{ u.creado_en|date:"d-m H:i:s" }}</td><td>{{ u.consumidor|default:"(no autenticado)" }} <span class="mono">{{ u.prefijo }}</span></td>
+        <td class="mono">{{ u.codigo_sap }}</td><td>{{ u.estado_http }}</td><td class="mono">{{ u.numero_decision }}</td>
+        <td class="mono">{{ u.request_id|truncatechars:14 }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="nota">Sin consultas.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "atencion",
     "continuidad",
     "integracion",
+    "control",
 ]
 
 MIDDLEWARE = [

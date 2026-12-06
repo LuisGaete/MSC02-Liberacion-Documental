@@ -18,6 +18,8 @@
     <span>¿El cliente está exento en tal fecha y hora? (RF04)</span></a>
   <a class="tarjeta" href="{% url 'clientes:lista' %}"><strong>Clientes</strong>
     <span>Buscar por nombre, RUT o código SAP.</span></a>
+  <a class="tarjeta" href="{% url 'integracion:consumidores' %}"><strong>API y consumidores</strong>
+    <span>Uso de la API por código SAP y estado de las credenciales técnicas.</span></a>
   {% if es_documentacion or es_consulta %}
   <a class="tarjeta" href="{% url 'continuidad:lista' %}"><strong>Contingencia</strong>
     <span>Solicitudes recibidas sin conexión y conflictos por resolver.</span></a>
