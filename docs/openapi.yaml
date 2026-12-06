@@ -1,0 +1,105 @@
+openapi: 3.0.3
+info:
+  title: MSC-02 · API de consulta de exención por código SAP
+  version: 1.0.0
+  description: |
+    API de SOLO LECTURA para los sistemas consumidores (Container Control System, MSC 360, MSC Go).
+    Informa si el cliente que reserva tiene una exención de pago vigente y para qué alcances.
+    Cada consulta procesada genera una decisión informativa con número único, que NO sirve para
+    confirmar una entrega en ventanilla. La respuesta no certifica pago, aduanas ni la entrega física.
+
+    Límite: 60 consultas por ventana móvil de 60 segundos por consumidor. Al excederlo responde 429
+    con Retry-After. Ante una falla del servicio central responde 503: nunca un VIP falso.
+servers:
+  - url: http://127.0.0.1:8000/api
+    description: Ambiente de desarrollo
+security:
+  - ApiKey: []
+paths:
+  /v1/clientes/{codigo_sap}/exencion:
+    get:
+      summary: Consultar si un cliente tiene exención de pago vigente
+      operationId: consultarExencion
+      parameters:
+        - name: codigo_sap
+          in: path
+          required: true
+          description: Código SAP del cliente que reserva. Se trata como texto (conserva ceros iniciales).
+          schema: {type: string, pattern: '^[0-9A-Za-z-]{1,30}$', example: '0100001'}
+        - name: X-Request-ID
+          in: header
+          required: false
+          description: Correlación opcional; se devuelve en la respuesta y queda en el registro de uso.
+          schema: {type: string, maxLength: 64}
+      responses:
+        '200':
+          description: Cliente conocido. vip=true si tiene al menos una exención vigente.
+          headers:
+            X-Request-ID: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Exencion'}
+              examples:
+                vip:
+                  value: {codigo_sap: '0100001', vip: true, alcances: [EXPORTACION, IMPORTACION],
+                          decision_id: 6f1c0d7e-2b1a-4c55-9a40-0f6e1d2a9b11, numero_decision: DEC-2026-00000042,
+                          consultado_en: '2026-12-15T10:21:05-03:00',
+                          nota: Informa exención de pago vigente. No certifica pago, aduanas ni entrega física.}
+                sin_regla:
+                  value: {codigo_sap: '0100002', vip: false, alcances: [],
+                          decision_id: 0d2e5a4c-8e3f-4d7b-b1aa-3c2f8a6e9d10, numero_decision: DEC-2026-00000043,
+                          consultado_en: '2026-12-15T10:21:09-03:00',
+                          nota: Informa exención de pago vigente. No certifica pago, aduanas ni entrega física.}
+        '400': {$ref: '#/components/responses/Error', description: SAP vacío o con formato no permitido.}
+        '401': {$ref: '#/components/responses/Error', description: Credencial ausente, incorrecta, vencida o revocada. No revela si el SAP existe.}
+        '404': {$ref: '#/components/responses/Error', description: El cliente no existe en el maestro oficial.}
+        '405': {$ref: '#/components/responses/Error', description: Método de escritura; la API es de solo lectura.}
+        '429':
+          description: Límite del consumidor excedido.
+          headers:
+            Retry-After: {description: Segundos para reintentar., schema: {type: integer}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '503':
+          description: No se puede obtener una decisión confiable. Reintentar con espera progresiva.
+          headers:
+            Retry-After: {schema: {type: integer}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Formato msc02_<prefijo>.<secreto>. Emitida por TI, una por sistema; rotación cada 90 días.
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Exencion:
+      type: object
+      required: [codigo_sap, vip, alcances, decision_id, numero_decision, consultado_en]
+      properties:
+        codigo_sap: {type: string}
+        vip: {type: boolean, description: true si existe al menos una exención de pago vigente}
+        alcances:
+          type: array
+          items: {type: string, enum: [IMPORTACION, EXPORTACION]}
+        decision_id: {type: string, format: uuid}
+        numero_decision: {type: string, example: DEC-2026-00000042}
+        consultado_en: {type: string, format: date-time}
+        nota: {type: string}
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            codigo: {type: string, example: LIMITE_EXCEDIDO}
+            mensaje: {type: string}
