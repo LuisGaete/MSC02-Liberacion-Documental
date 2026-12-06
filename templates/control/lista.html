@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Control posterior{% endblock %}
+{% block contenido %}
+<h1><span class="codigo-ui">UI-06</span>Control posterior de liberaciones</h1>
+<p class="sub">Finanzas revisa las entregas y puede imputar una liberación errónea dentro de un año calendario.
+  Quien registró la entrega no puede imputarla.</p>
+<form class="buscador" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Folio, cliente, SAP o número de decisión">
+  <select name="filtro">
+    <option value="">Todas</option>
+    <option value="revocadas" {% if filtro == "revocadas" %}selected{% endif %}>Entregadas antes de una revocación</option>
+    <option value="imputadas" {% if filtro == "imputadas" %}selected{% endif %}>Imputadas</option>
+    <option value="pendientes_externas" {% if filtro == "pendientes_externas" %}selected{% endif %}>Invalidación externa pendiente</option>
+  </select>
+  <button class="boton secundario">Filtrar</button>
+</form>
+<div class="tabla"><table>
+  <thead><tr><th>Entregada</th><th>Folio</th><th>Cliente</th><th>Decisión</th><th>Operador</th><th>Estado</th></tr></thead>
+  <tbody>{% for e in entregas %}
+    <tr><td>{{ e.entregada_en|date:"d-m-Y H:i" }}</td>
+        <td><a class="mono" href="{% url 'control:detalle' e.pk %}">{{ e.folio_bl }}</a></td>
+        <td>{{ e.decision.cliente.nombre }}<br><span class="nota mono">SAP {{ e.decision.cliente.codigo_sap }}</span></td>
+        <td class="mono">{{ e.decision.numero }}</td>
+        <td>{{ e.operador }}</td>
+        <td>{% if e.imputacion %}<span class="etiqueta e-error">Imputada</span>
+            {% if e.imputacion.gestion_externa == "PENDIENTE" %}<br><span class="nota">invalidación externa pendiente</span>{% endif %}
+            {% elif e.revocada_despues_en %}<span class="etiqueta e-alerta">Exención revocada después</span>
+            {% else %}<span class="etiqueta e-ok">Vigente</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="nota">Sin entregas.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}
