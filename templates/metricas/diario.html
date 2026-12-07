@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load l10n %}
+{% block titulo %}Seguimiento diario{% endblock %}
+{% block contenido %}
+<h1><span class="codigo-ui">UI-07</span>Seguimiento diario</h1>
+<form class="buscador" method="get">
+  <input type="date" name="fecha" value="{{ dia|date:'Y-m-d' }}" style="max-width:200px">
+  <button class="boton secundario">Ver día</button>
+  <span class="nota" style="align-self:center">Cada hecho se cuenta en su fecha real, en hora de Chile.</span>
+</form>
+
+{% if error %}
+  <div class="panel"><p><strong>Información no disponible.</strong> No se pudieron leer los datos del {{ dia|date:"d-m-Y" }}.
+    Se muestra este aviso en lugar de dibujar ceros que no son reales.</p></div>
+{% else %}
+<div class="resumen">
+  <div class="cifra s1"><strong>{{ r.entregas }}</strong><span>entregas el {{ dia|date:"d-m-Y" }}</span></div>
+  <div class="cifra s2"><strong>{{ r.rechazos }}</strong><span>rechazos</span></div>
+  <div class="cifra s3"><strong>{{ r.imputaciones }}</strong><span>imputaciones</span></div>
+  <div class="cifra"><strong>{{ r.decisiones_con_exencion }} · {{ r.decisiones_sin_exencion }}</strong><span>consultas con · sin exención</span></div>
+  <div class="cifra"><strong>{{ r.consultas_api }}</strong><span>consultas por API</span></div>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">Últimos 14 días</h2>
+  <div class="leyenda">
+    {% for clave, nombre, color in g.series %}<span style="--c: {{ color }}">{{ nombre }}</span>{% endfor %}
+  </div>
+  {% localize off %}
+  <svg class="grafico" viewBox="0 0 {{ g.ancho }} {{ g.alto }}" role="img"
+       aria-label="Entregas, rechazos e imputaciones por día durante los últimos 14 días">
+    {% for gr in g.grupos %}{% if gr.sel %}<rect class="sel-fondo" x="{{ gr.x }}" y="8" width="{{ gr.w }}" height="{{ g.base|add:'-8' }}" rx="6"/>{% endif %}{% endfor %}
+    {% for m in g.marcas %}
+      <line class="{% if forloop.first %}eje{% else %}grilla{% endif %}" x1="{{ g.izq }}" x2="{{ g.der }}" y1="{{ m.y }}" y2="{{ m.y }}"/>
+      <text x="{{ g.izq|add:'-8' }}" y="{{ m.y }}" dy="4" text-anchor="end">{{ m.valor }}</text>
+    {% endfor %}
+    {% for gr in g.grupos %}
+      {% for b in gr.barras %}{% if b.d %}<path d="{{ b.d }}" fill="{{ b.color }}"><title>{{ b.titulo }}</title></path>{% endif %}{% endfor %}
+      <text x="{{ gr.cx }}" y="{{ g.y_etq }}" text-anchor="middle" {% if gr.sel %}style="font-weight:600;fill:var(--tinta)"{% endif %}>{{ gr.etiqueta }}</text>
+      <a href="?fecha={{ gr.fecha }}"><rect class="hit" x="{{ gr.x }}" y="8" width="{{ gr.w }}" height="{{ g.base|add:'-8' }}">
+        <title>{{ gr.resumen }}</title></rect></a>
+    {% endfor %}
+  </svg>
+  {% endlocalize %}
+  <p class="nota">Pase el cursor sobre un día para ver sus valores; haga clic para ver su detalle. Una imputación cuenta el día
+    en que se registró y no borra la entrega de su fecha original.</p>
+  <details style="margin-top:8px"><summary class="nota">Ver como tabla</summary>
+    <div class="tabla" style="margin-top:8px"><table>
+      <thead><tr><th>Día</th><th>Entregas</th><th>Rechazos</th><th>Imputaciones</th><th>Consultas con exención</th><th>Sin exención</th></tr></thead>
+      <tbody>{% for d in dias reversed %}<tr><td>{{ d.dia|date:"d-m-Y" }}</td><td>{{ d.entregas }}</td><td>{{ d.rechazos }}</td>
+        <td>{{ d.imputaciones }}</td><td>{{ d.decisiones_con_exencion }}</td><td>{{ d.decisiones_sin_exencion }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+</div>
+
+<div class="dos-col">
+  <div class="panel">
+    <h2 style="margin-top:0">BL entregados por empresa</h2>
+    <div class="tabla"><table><thead><tr><th>Empresa</th><th>Entregas</th></tr></thead><tbody>
+      {% for empresa, n in r.por_empresa %}<tr><td>{{ empresa }}</td><td>{{ n }}</td></tr>
+      {% empty %}<tr><td colspan="2" class="nota">Sin entregas este día (0).</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  <div class="panel">
+    <h2 style="margin-top:0">Entregas por bloque horario</h2>
+    <div class="tabla"><table><thead><tr><th>Bloque</th><th>Entregas</th></tr></thead><tbody>
+      {% for bloque, n in r.por_bloque %}<tr><td>{{ bloque }}</td><td>{{ n }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if r.motivos_rechazo %}
+    <h2>Motivos de rechazo</h2>
+    <div class="tabla"><table><tbody>{% for motivo, n in r.motivos_rechazo %}<tr><td>{{ motivo }}</td><td>{{ n }}</td></tr>{% endfor %}</tbody></table></div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
