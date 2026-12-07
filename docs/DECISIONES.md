@@ -75,3 +75,158 @@ PostgreSQL 16.
   `almacen_privado/`. No afecta a los datos; se limpiará con la tarea de retención del Sprint 3.
 - El solicitante de Finanzas es un texto: MSC-02 no administra usuarios de Finanzas.
 - El alcance de una regla no se cambia: para otro alcance se desactiva y se crea otra regla.
+
+## Sprint 2
+
+### 10. Consultar nunca entrega; confirmar sí (anexo, Parte A)
+
+`atencion/servicios.py`. Cada consulta crea su propia decisión con número único: dos ventanillas que
+consultan al mismo tiempo obtienen dos decisiones válidas, porque consultar no mueve carga. La
+confirmación sigue siete pasos dentro de una transacción (`confirmar_entrega`):
+
+1. si la clave de idempotencia ya se usó, devuelve esa entrega;
+2. bloquea la fila de la decisión (`select_for_update`): la otra ventanilla espera;
+3. verifica que siga sin desenlace, no superada, no vencida y que sea del mismo operador;
+4. verifica respaldos, PDI, aduanas y folio (RF09);
+5. inserta la entrega: `UNIQUE(decision)`, `UNIQUE(folio_bl)` y `UNIQUE(clave_idempotencia)` son la
+   última barrera, y un CHECK impide guardar una entrega con PDI observado o aduanas con hallazgo;
+6. marca la decisión como entregada y escribe el evento en el outbox;
+7. confirma. Recién entonces se entrega el BL.
+
+`CP31DosVentanillasEnParaleloTests` lo demuestra con hilos reales en PostgreSQL: misma decisión
+confirmada dos veces a la vez, dos ventanillas con el mismo folio y una entrega contra un rechazo
+simultáneos. En todos los casos queda exactamente un desenlace. Se repitió seis veces sin fallas.
+
+### 11. El número de decisión (C-03)
+
+`DEC-AAAA-NNNNNNNN`, generado con un contador central por año (`SecuenciaDecision`) que se bloquea en
+la misma transacción: dos ventanillas nunca reciben el mismo número. Una restricción UNIQUE lo
+respalda. Un salto por transacción cancelada es válido.
+
+### 12. La ventana de 30 minutos y la revocación en el minuto 12 (anexo, Parte C)
+
+La decisión guarda una copia de la versión aplicada (`snapshot`) y nunca se reescribe. Vence a los
+30 minutos o al término de la regla, lo que ocurra primero. Un cambio que no restringe (alargar la
+vigencia, cambiar el motivo) respeta la ventana. Una revocación sí la corta: `reglas.desactivar`
+llama a `superar_decisiones_de_regla` en la misma transacción, y las decisiones abiertas pasan a
+"superada". La pantalla consulta el estado cada 10 segundos y muestra el aviso; aunque no lo
+mostrara, el paso 3 de la confirmación bloquea la entrega en el servidor. Si la entrega se confirmó
+antes, sigue siendo válida y queda marcada (`revocada_despues_en`) para el control posterior. Si
+ambas operaciones ocurren en el mismo instante, el bloqueo de fila hace que una espere a la otra
+(prueba `test_cp36_revocacion_y_confirmacion_en_el_mismo_instante`).
+
+### 13. La preparación vive en el servidor
+
+Representante, cédula, poder, PDI y aduanas se guardan antes de confirmar (`Preparacion`). Si se
+corta la luz o la red, lo subido no se pierde y al reabrir la pantalla se ve el estado real de la
+decisión. Guardar la preparación no es una entrega.
+
+### 14. La estación local no decide nada (anexo, Parte B)
+
+`estacion/estacion.py` es un programa independiente: SQLite local, archivos y datos cifrados con
+Fernet, sesión de turno de máximo 8 horas para operadores inscritos. **No guarda reglas VIP**: solo
+recibe y entrega un recibo "pendiente de validación". Por eso sincronizar es seguro: no hay dos
+versiones de una decisión que reconciliar, solo datos que incorporar.
+
+La sincronización (`Estacion.sincronizar`):
+1. exige varias respuestas seguidas del centro antes de empezar (conexión estable) y mide el desfase
+   del reloj;
+2. reautentica al operador con su cuenta corporativa y a la estación con su token;
+3. envía la cola en orden de llegada, una solicitud a la vez, con su UUID y el hash de cada archivo;
+4. el centro (`continuidad/servicios.recibir_solicitud`) incorpora cada una en su propia transacción.
+   `UNIQUE(estacion, uuid_local)` hace que un reenvío devuelva el mismo registro. Un hash que no
+   coincide se rechaza con 422 y la estación conserva su copia. Un folio que ya existe en el centro
+   abre CONFLICTO y nunca sobrescribe una entrega;
+5. solo con el acuse verificado (UUID y hashes) la estación marca la solicitud como conciliada; la
+   copia local se purga 24 horas después. Lo no conciliado nunca se borra: a las 72 horas se escala.
+
+Si la red se corta a mitad, lo que no tuvo acuse queda pendiente y se reenvía con el mismo UUID.
+Retomar una solicitud exige una decisión nueva con la regla vigente y repetir PDI y aduanas
+(`CP35AgenciaSinRedHorasTests` simula cinco horas sin red con una revocación en el medio).
+
+### Limitaciones conocidas del Sprint 2
+
+- La estación es de línea de comandos y guarda su clave en un archivo de su carpeta; en producción
+  sería una aplicación de escritorio con la clave en el almacén seguro de Windows.
+- La subida de adjuntos reenvía el archivo completo si se corta (no por partes). Con el límite de
+  10 MB por archivo es suficiente para el piloto.
+- Los minutos de "conexión estable" y el tamaño de los lotes son parámetros por acordar con TI; en el
+  código se exigen 3 respuestas seguidas, cada 2 segundos.
+- El aviso de revocación se consulta cada 10 segundos; la garantía real es el bloqueo en el servidor.
+
+## Sprint 3
+
+### 15. La imputación es un hecho adicional, no una edición (HU-08, CAL-01)
+
+`control/servicios.py`. Imputar crea un registro `Imputacion` ligado a la entrega; la decisión y la
+entrega quedan intactas, como evidencia de lo que pasó. `UNIQUE(entrega)` impide imputar dos veces.
+La imputación es **lógica**: el BL físico se invalida en el sistema externo (MSC Link) y aquí solo se
+registra la referencia y la constancia; una restricción CHECK impide marcar la gestión como
+confirmada sin ambas.
+
+### 16. Segregación por identidad, no por perfil (RF12, CP-15)
+
+`puede_imputar` compara la **persona** que entregó con la que imputa. Un usuario con perfil de
+Ventanilla y de Control posterior a la vez tampoco puede imputar su propia entrega.
+
+### 17. Un año calendario, con el límite incluido (CP-16)
+
+`fecha_limite` suma un año a la fecha de entrega en hora de Chile (el 29 de febrero vence el 28). Se
+permite imputar hasta el último minuto de ese día. No se usa "365 días", que falla en años bisiestos.
+
+### 18. La API solo informa (RF13)
+
+`GET /api/v1/clientes/{sap}/exencion` crea una decisión de canal API en estado INFORMATIVA. Una
+restricción de la base exige un solo emisor por decisión (persona en ventanilla o sistema por API) y
+la confirmación de entrega rechaza cualquier decisión que no sea de ventanilla. Nunca devuelve datos
+de representantes. Si la base falla, responde 503 con Retry-After: jamás un VIP falso.
+
+### 19. Credenciales: prefijo público y verificador del secreto (RNF13)
+
+La clave es `msc02_<prefijo>.<secreto>`. Se guarda el prefijo (sirve para identificarla en registros)
+y el SHA-256 del secreto; el secreto se muestra una sola vez. Como el secreto es aleatorio de 256 bits,
+un SHA-256 es suficiente (no es una contraseña humana que necesite un hash lento). Rotar emite una
+nueva y deja la anterior viva como máximo 24 horas; revocar es inmediato y no afecta a otros sistemas.
+
+### 20. Límite de tasa con ventana móvil y bloqueo de fila (RNF12, CP-18)
+
+`reservar_cupo` bloquea la fila del consumidor, cuenta las peticiones de los últimos 60 segundos y, si
+llegó al límite, responde 429 con los segundos que faltan para que la más antigua salga de la ventana.
+El bloqueo evita que 20 peticiones simultáneas pasen todas: la prueba en paralelo con límite 10 deja
+exactamente 10 aceptadas y 10 rechazadas. Cada consumidor tiene su propio cupo.
+
+### 21. Las métricas cuentan cada hecho en su fecha (RF14, CP-26)
+
+Entregas por `entregada_en`, rechazos por `registrado_en`, imputaciones por `creada_en`, en hora de
+Chile. Una imputación de hoy sobre una entrega de ayer suma hoy y no borra la de ayer. Las consultas
+se cuentan aparte porque consultar no es entregar. Si la base falla, la pantalla dice "información no
+disponible" en vez de dibujar ceros falsos. El gráfico se dibuja en el servidor (SVG, sin librerías)
+con colores validados para daltonismo y una tabla equivalente.
+
+### 22. Restaurar es verificar, no solo arrancar (RNF07, CP-24)
+
+`manage.py respaldo crear` guarda una copia consistente de la base (API de respaldo de SQLite o
+`pg_dump`) y de los documentos, con un manifiesto de hashes y conteos. `restaurar` trabaja en una
+carpeta aislada y comprueba: hash de cada archivo, `integrity_check` y relaciones huérfanas, conteos
+por tabla y que cada evidencia registrada coincida con su archivo. Mide el tiempo (RTO observado) y
+la antigüedad de los datos (RPO). Un documento alterado hace fallar la restauración.
+
+**Sobre el RPO de 15 minutos:** con copias puntuales, el RPO es la antigüedad de la última copia. Para
+cumplir 15 minutos en producción se necesita recuperación continua (PITR) del PostgreSQL administrado;
+el comando sirve para el ensayo y el procedimiento, y la configuración se valida con TI.
+
+### 23. Rendimiento medido, no supuesto (RNF04, CP-27)
+
+`medir_rendimiento` crea 2.500 liberaciones sintéticas dentro de una transacción que se revierte, con
+un cambio de regla a mitad de la medición, y reporta p50 y p95. En el equipo de desarrollo: ventanilla
+p95 ≈ 3 ms (objetivo < 2 s) y API p95 ≈ 8 ms (objetivo < 300 ms). Es una medición local: en producción
+se repite en un ambiente equivalente, porque la red y el servidor cambian los números.
+
+### Limitaciones conocidas del Sprint 3
+
+- La administración de credenciales y perfiles es por comando (simula el procedimiento de TI); no hay
+  pantalla para crearlas, a propósito: MSC-02 no administra identidades.
+- La verificación automática de la restauración está implementada para SQLite; en PostgreSQL el
+  respaldo se genera con `pg_dump` y la restauración aislada se hace con TI.
+- El límite de tasa usa la base de datos para contar; con varios servidores en producción conviene
+  moverlo al API Gateway corporativo o a una caché compartida.
