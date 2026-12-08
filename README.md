@@ -195,7 +195,7 @@ el HTTPS lo pone el proxy del docente). Pasos completos en `docs/MONTAJE_SERVIDO
 | `deploy/env.produccion.example` | Plantilla del `.env` con `DEBUG=0`, dominio y base |
 | `deploy/systemd/msc02.service` | Gunicorn como servicio (socket interno) |
 | `deploy/nginx/msc02.conf` | Nginx en el puerto 80 detrás del HTTPS del curso: CSS y límite de 12 MB por subida |
-| `deploy/respaldo.sh` + `msc02-respaldo.timer` | Respaldo cada 15 min (retención 48 h y diarios 14 días), con copia a `/srv/datos` para restaurar en la 10.52.0.11 |
+| `deploy/respaldo.sh` + `msc02-respaldo.timer` | Respaldo cada 15 min (retención 48 h y diarios 14 días), con copia por SSH a la 10.52.0.11 para ensayar la restauración |
 | `deploy/vigilar.sh` + `msc02-vigilancia.timer` | Siete umbrales revisados cada 5 min (incluye la cola de auditoría) |
 | `deploy/mongo/mongod.conf` | MongoDB solo local, con usuario y clave, 0,5 GB de caché |
 | `deploy/systemd/msc02-outbox.service` | Publica la auditoría en MongoDB cada 30 s |

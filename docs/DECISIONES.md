@@ -240,7 +240,7 @@ fue HTTPS; Gunicorn atiende por socket interno y PostgreSQL y MongoDB quedan sol
 sesión de 30 min sin uso y una `SECRET_KEY` propia; `cargar_demo` se niega a usar la contraseña de
 demo. El respaldo corre cada 15 min (RPO) y la restauración se ensaya en una base PostgreSQL
 aislada (`respaldo restaurar`), verificando hashes, claves foráneas, conteos y evidencias; la copia
-va a `/srv/datos` y el ensayo de CP-24 se hace en otra máquina (10.52.0.11). Un
+va por SSH a la 10.52.0.11 (la carpeta compartida `/srv/datos` no admite escritura) y el ensayo de CP-24 se hace en otra máquina (10.52.0.11). Un
 temporizador revisa cada 5 min seis umbrales (salud, tiempo de respuesta, antigüedad del respaldo,
 disco, memoria y certificado). La salud responde 503 si la base no contesta. Archivos en `deploy/`;
 pasos en `docs/MONTAJE_SERVIDOR.md`.
