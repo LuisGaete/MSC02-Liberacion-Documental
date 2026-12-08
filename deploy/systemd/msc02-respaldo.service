@@ -6,4 +6,4 @@ After=postgresql.service
 Type=oneshot
 User=msc02
 WorkingDirectory=/opt/msc02
-ExecStart=/opt/msc02/deploy/respaldo.sh
+ExecStart=/bin/bash /opt/msc02/deploy/respaldo.sh

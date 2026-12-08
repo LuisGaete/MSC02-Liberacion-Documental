@@ -6,8 +6,9 @@ DOMINIO=$(grep -E '^ALLOWED_HOSTS=' /opt/msc02/.env | cut -d= -f2 | cut -d, -f1)
 ESTADO=0
 aviso() { logger -t msc02-vigilancia -p "user.$1" "$2"; echo "$1: $2"; [ "$1" = crit ] && ESTADO=2; [ "$1" = warning ] && [ $ESTADO -lt 1 ] && ESTADO=1; }
 
-# 1. El centro responde y su base contesta, en menos de 2 s (RNF04, RNF06)
-SALIDA=$(curl -s -o /dev/null -w '%{http_code} %{time_total}' --max-time 10 "https://$DOMINIO/continuidad/api/salud/")
+# 1. El centro responde y su base contesta, en menos de 2 s (RNF04, RNF06).
+#    Se consulta por el Nginx local: el HTTPS público lo pone el proxy del curso.
+SALIDA=$(curl -s -o /dev/null -w '%{http_code} %{time_total}' --max-time 10 -H "Host: $DOMINIO" "http://127.0.0.1/continuidad/api/salud/")
 CODIGO=${SALIDA%% *}; TIEMPO=${SALIDA##* }
 if [ "$CODIGO" != "200" ]; then aviso crit "Salud respondio $CODIGO (esperado 200)";
 elif awk "BEGIN{exit !($TIEMPO > 2)}"; then aviso warning "Salud lenta: ${TIEMPO}s (umbral 2 s)"; fi
@@ -45,7 +46,8 @@ LIBRE=$(awk '/MemAvailable/{a=$2}/MemTotal/{t=$2}END{print int(a*100/t)}' /proc/
 [ "$LIBRE" -lt 15 ] && aviso warning "Memoria disponible $LIBRE % (umbral 15 %)"
 
 # 6. Certificado HTTPS con más de 14 días de vigencia
-FIN=$(echo | openssl s_client -servername "$DOMINIO" -connect "$DOMINIO:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+#    (lo administra el docente; si el servidor no llega a su propio dominio, se omite)
+FIN=$(echo | timeout 10 openssl s_client -servername "$DOMINIO" -connect "$DOMINIO:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
 if [ -n "$FIN" ]; then
     DIAS=$(( ($(date -d "$FIN" +%s) - $(date +%s)) / 86400 ))
     [ "$DIAS" -lt 14 ] && aviso warning "Certificado vence en $DIAS dias"

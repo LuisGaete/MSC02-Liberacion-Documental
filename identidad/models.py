@@ -40,3 +40,24 @@ class UsuarioReferencia(models.Model):
             },
         )
         return ref
+
+
+class IntentoIngreso(models.Model):
+    """
+    Intentos fallidos de ingreso por nombre de usuario (RNF01, OWASP: fuerza bruta).
+
+    Tras 5 fallos seguidos el usuario queda bloqueado 15 minutos, en la pantalla de ingreso y
+    en la sincronización de la estación de contingencia. Vive en la base para que lo vean
+    todos los procesos de Gunicorn. Un ingreso correcto borra el registro.
+    """
+
+    usuario = models.CharField(max_length=150, unique=True)
+    fallidos = models.PositiveSmallIntegerField(default=0)
+    ultimo_fallo = models.DateTimeField()
+
+    class Meta:
+        verbose_name = "intento de ingreso fallido"
+        verbose_name_plural = "intentos de ingreso fallidos"
+
+    def __str__(self) -> str:
+        return f"{self.usuario}: {self.fallidos}"

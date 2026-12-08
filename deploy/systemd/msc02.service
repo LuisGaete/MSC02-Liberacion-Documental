@@ -5,8 +5,7 @@ After=network.target postgresql.service
 Requires=postgresql.service
 
 [Service]
-Type=notify
-NotifyAccess=main
+Type=simple
 User=msc02
 Group=www-data
 WorkingDirectory=/opt/msc02
