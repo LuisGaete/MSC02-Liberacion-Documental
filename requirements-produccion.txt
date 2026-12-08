@@ -1,0 +1,4 @@
+# Servidor Linux con PostgreSQL y MongoDB detrás de Nginx (ver deploy/ y el manual de montaje).
+-r requirements-postgres.txt
+pymongo>=4.8
+gunicorn>=23

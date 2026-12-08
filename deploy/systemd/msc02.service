@@ -1,0 +1,25 @@
+# Servidor de la aplicación (Gunicorn). Se instala en /etc/systemd/system/msc02.service
+[Unit]
+Description=MSC-02 · aplicacion web (Gunicorn)
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=msc02
+Group=www-data
+WorkingDirectory=/opt/msc02
+RuntimeDirectory=msc02
+ExecStart=/opt/msc02/.venv/bin/gunicorn config.wsgi:application \
+    --bind unix:/run/msc02/gunicorn.sock --workers 3 --timeout 60 \
+    --access-logfile - --error-logfile -
+Restart=always
+RestartSec=5
+# Endurecimiento: el proceso solo puede escribir en el almacén privado
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/msc02
+
+[Install]
+WantedBy=multi-user.target
