@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Nuevo cliente{% endblock %}
+{% block contenido %}
+<h1><span class="codigo-ui">UI-01</span>Nuevo cliente</h1>
+<p class="sub">Para agregar un cliente suelto. Se aplican las mismas reglas que en la importación:
+  RUT válido y código SAP único. La exención de pago no se marca aquí: se crea como regla con respaldo de Finanzas.</p>
+
+<div class="panel" style="max-width:760px">
+  <form method="post" class="campos" novalidate>
+    {% csrf_token %}
+    <div class="ancho">
+      <label for="nombre">Nombre o razón social</label>
+      <input type="text" name="nombre" id="nombre" value="{{ datos.nombre }}" maxlength="200" required autofocus>
+      {% if errores.nombre %}<ul class="errorlist"><li>{{ errores.nombre }}</li></ul>{% endif %}
+    </div>
+    <div>
+      <label for="rut">RUT</label>
+      <input type="text" name="rut" id="rut" value="{{ datos.rut }}" placeholder="76.123.456-0" required>
+      <p class="ayuda">Con o sin puntos; se valida el dígito verificador.</p>
+      {% if errores.rut %}<ul class="errorlist"><li>{{ errores.rut }}</li></ul>{% endif %}
+    </div>
+    <div>
+      <label for="codigo_sap">Código SAP</label>
+      <input type="text" name="codigo_sap" id="codigo_sap" value="{{ datos.codigo_sap }}" maxlength="30" required>
+      <p class="ayuda">Se guarda tal cual, con sus ceros iniciales.</p>
+      {% if errores.codigo_sap %}<ul class="errorlist"><li>{{ errores.codigo_sap }}</li></ul>{% endif %}
+    </div>
+    <div class="ancho acciones">
+      <button class="boton" type="submit">Crear cliente</button>
+      <a class="boton secundario" href="{% url 'clientes:lista' %}">Cancelar</a>
+      <span class="nota">¿Son muchos? Use la <a href="{% url 'clientes:importar' %}">importación desde Excel</a>.</span>
+    </div>
+  </form>
+</div>
+{% endblock %}

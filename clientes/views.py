@@ -2,6 +2,8 @@ import csv
 import uuid
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.urls import reverse
 from django.contrib import messages
 from django.db import IntegrityError
 from django.db.models import Q
@@ -13,6 +15,7 @@ from identidad.models import UsuarioReferencia
 from identidad.permisos import perfil_requerido
 
 from . import rut as rut_util
+from . import servicios
 from .importacion import analizar, importar
 from .models import Cliente
 
@@ -51,6 +54,29 @@ def lista(request):
     return render(request, "clientes/lista.html", {
         "clientes": clientes[:200], "total": clientes.count(), "q": texto,
     })
+
+
+@perfil_requerido(P.DOCUMENTACION)
+def nuevo(request):
+    """Alta individual de un cliente, con las mismas reglas que la importación."""
+    datos = servicios.DatosCliente(nombre="", rut="", codigo_sap="")
+    errores = {}
+    if request.method == "POST":
+        datos = servicios.DatosCliente(nombre=request.POST.get("nombre", ""), rut=request.POST.get("rut", ""),
+                                       codigo_sap=request.POST.get("codigo_sap", ""))
+        try:
+            actor = UsuarioReferencia.de(request.user).subject_rbac
+            cliente = servicios.crear_cliente(datos, actor=actor)
+        except ValidationError as e:
+            errores = {campo: lista[0] for campo, lista in e.message_dict.items()}
+        else:
+            messages.success(request, f"Cliente {cliente.nombre} creado con código SAP {cliente.codigo_sap}.")
+            otros = servicios.otros_sap_del_rut(cliente)
+            if otros:
+                messages.warning(request, f"Ese RUT ya tenía otros códigos SAP: {', '.join(otros)}. "
+                                          "Revise que no sea un duplicado.")
+            return redirect(f"{reverse('clientes:lista')}?q={cliente.codigo_sap}")
+    return render(request, "clientes/nuevo.html", {"datos": datos, "errores": errores})
 
 
 @perfil_requerido(P.DOCUMENTACION)
