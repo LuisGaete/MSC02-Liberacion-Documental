@@ -234,14 +234,16 @@ sigue en el servidor (`perfil_requerido`).
 
 ### 25. Montaje en servidor: Nginx, Gunicorn, PostgreSQL y temporizadores (RNF06, RNF07, S-04)
 
-El sistema se monta en una VM Ubuntu 24.04 con Nginx como única entrada (HTTPS con Let's Encrypt),
-Gunicorn por socket interno y PostgreSQL solo local. Con `DEBUG=0` se exigen cookies seguras,
+El sistema se monta en el servidor del curso (Debian 12, 10.52.0.10). El HTTPS lo termina el proxy
+del docente y llega al puerto 80, donde Nginx es la única entrada y le indica a Django que la visita
+fue HTTPS; Gunicorn atiende por socket interno y PostgreSQL y MongoDB quedan solo locales. Con `DEBUG=0` se exigen cookies seguras,
 sesión de 30 min sin uso y una `SECRET_KEY` propia; `cargar_demo` se niega a usar la contraseña de
 demo. El respaldo corre cada 15 min (RPO) y la restauración se ensaya en una base PostgreSQL
-aislada (`respaldo restaurar`), verificando hashes, claves foráneas, conteos y evidencias. Un
+aislada (`respaldo restaurar`), verificando hashes, claves foráneas, conteos y evidencias; la copia
+va a `/srv/datos` y el ensayo de CP-24 se hace en otra máquina (10.52.0.11). Un
 temporizador revisa cada 5 min seis umbrales (salud, tiempo de respuesta, antigüedad del respaldo,
 disco, memoria y certificado). La salud responde 503 si la base no contesta. Archivos en `deploy/`;
-pasos en el manual de montaje.
+pasos en `docs/MONTAJE_SERVIDOR.md`.
 
 ### 26. MongoDB según el §9: esquema validado, solo inserción y cadena de hashes (RF15, RNF03, CP-13)
 
