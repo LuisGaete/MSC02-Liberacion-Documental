@@ -108,8 +108,9 @@ Abra **http://127.0.0.1:8000** en el navegador.
 python manage.py test
 ```
 
-Resultado esperado: **111 pruebas, OK (6 omitidas)**. Las omitidas son las pruebas con hilos en
-paralelo (CP-04, CP-18 y CP-31), que necesitan PostgreSQL: SQLite no ejecuta escrituras en paralelo.
+Resultado esperado: **141 pruebas, OK (9 omitidas)**. Las omitidas son las pruebas con hilos en
+paralelo (CP-04, CP-18 y CP-31), que necesitan PostgreSQL (SQLite no ejecuta escrituras en paralelo),
+y las que necesitan un MongoDB real.
 
 ### Con PostgreSQL (opcional, recomendado para la EVA 3)
 
@@ -118,7 +119,8 @@ paralelo (CP-04, CP-18 y CP-31), que necesitan PostgreSQL: SQLite no ejecuta esc
 2. `pip install -r requirements-postgres.txt`
 3. Copie `.env.example` como `.env` y cambie `DB_ENGINE=postgres` (y la contraseña).
 4. `python manage.py migrate`, `python manage.py cargar_demo`, `python manage.py test`
-   → **111 pruebas, OK (1 omitida: la verificación automática de CP-24, que se ejecuta sobre SQLite)**.
+   → **141 pruebas, OK (4 omitidas: la verificación automática de CP-24, que se ejecuta sobre SQLite, y
+   las que necesitan un MongoDB real)**.
 
 ### Auditoría en MongoDB (opcional)
 

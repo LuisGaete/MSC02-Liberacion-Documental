@@ -46,7 +46,7 @@ Archivos de demo (se crean en la carpeta datos_demo con cargar_demo):
    token_estacion_demo.txt      Credencial de la estacion de contingencia
    claves_api_demo.txt          Claves de la API (CSS, MSC 360, MSC Go)
 
-Pruebas automaticas:  .\.venv\Scripts\python.exe manage.py test   (111 pruebas)
+Pruebas automaticas:  .\.venv\Scripts\python.exe manage.py test   (141 pruebas)
 
 Mas detalles: README.md
 Guiones de las revisiones: docs\DEMO_SPRINT1.md, DEMO_SPRINT2.md y DEMO_SPRINT3.md
