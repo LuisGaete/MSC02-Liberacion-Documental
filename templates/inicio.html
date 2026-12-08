@@ -8,6 +8,8 @@
   {% if es_documentacion %}
   <a class="tarjeta" href="{% url 'clientes:importar' %}"><strong>UI-01 · Importar clientes</strong>
     <span>Cargar el maestro desde Excel: nombre, RUT y código SAP.</span></a>
+  <a class="tarjeta" href="{% url 'clientes:nuevo' %}"><strong>UI-01 · Nuevo cliente</strong>
+    <span>Agregar un cliente suelto, con RUT válido y código SAP único.</span></a>
   <a class="tarjeta" href="{% url 'reglas:crear' %}"><strong>UI-02 · Nueva regla de exención</strong>
     <span>Exención de pago para el cliente que reserva, con respaldo de Finanzas.</span></a>
   {% endif %}

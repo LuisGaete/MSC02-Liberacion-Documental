@@ -3,7 +3,8 @@
 {% block contenido %}
 <h1><span class="codigo-ui">UI-01</span>Importación de clientes</h1>
 <p class="sub">Solo se importan <strong>Nombre</strong>, <strong>RUT</strong> y <strong>Código SAP</strong>.
-  Las columnas VIP o fechas históricas se muestran, pero <strong>no crean reglas</strong>.</p>
+  Las columnas VIP o fechas históricas se muestran, pero <strong>no crean reglas</strong>.
+  ¿Es un solo cliente? Use <a href="{% url 'clientes:nuevo' %}">Nuevo cliente</a>.</p>
 
 <div class="panel">
   <form method="post" enctype="multipart/form-data">

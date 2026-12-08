@@ -113,3 +113,68 @@ class UI01PantallaTests(AlmacenTemporal, TestCase):
         r = self.client.get(reverse("clientes:importar"))
         self.assertEqual(r.status_code, 403)
 
+
+class AltaIndividualTests(TestCase):
+    """Alta de un cliente suelto: mismas reglas que la importación (RF16) y auditada."""
+
+    def setUp(self):
+        crear_usuario("doc.ana", P.DOCUMENTACION)
+        self.client.login(username="doc.ana", password="clave-de-prueba")
+        self.url = reverse("clientes:nuevo")
+
+    def _crear(self, nombre="Exportadora Sur Ltda.", rut_txt=None, sap="0100123"):
+        return self.client.post(self.url, {"nombre": nombre, "rut": rut_txt or rut_ok(76123456),
+                                           "codigo_sap": sap})
+
+    def test_crea_cliente_valido_con_ceros_y_auditado(self):
+        r = self._crear()
+        self.assertRedirects(r, reverse("clientes:lista") + "?q=0100123")
+        c = Cliente.objects.get(codigo_sap="0100123")
+        self.assertEqual(c.rut, rut_ok(76123456))
+        ev = OutboxEvento.objects.get(tipo="CLIENTE_CREADO")
+        self.assertEqual(ev.actor, "doc.ana")
+        self.assertEqual(ev.payload["origen"], "alta individual")
+        self.assertFalse(Regla.objects.exists())  # no crea exenciones
+
+    def test_rut_con_puntos_se_normaliza(self):
+        cuerpo = 76123456
+        con_puntos = f"{cuerpo:,}".replace(",", ".") + "-" + rut_ok(cuerpo).split("-")[1]
+        self._crear(rut_txt=con_puntos)
+        self.assertEqual(Cliente.objects.get().rut, rut_ok(cuerpo))
+
+    def test_rut_invalido_no_crea_nada(self):
+        cuerpo, dv = rut_ok(76123456).split("-")
+        malo = f"{cuerpo}-{'0' if dv != '0' else '1'}"
+        r = self._crear(rut_txt=malo)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "RUT inválido")
+        self.assertFalse(Cliente.objects.exists())
+        self.assertFalse(OutboxEvento.objects.filter(tipo="CLIENTE_CREADO").exists())
+
+    def test_sap_existente_se_rechaza(self):
+        Cliente.objects.create(codigo_sap="0100123", rut=rut_ok(77000111), nombre="Otro cliente")
+        r = self._crear()
+        self.assertContains(r, "ya pertenece a Otro cliente")
+        self.assertEqual(Cliente.objects.count(), 1)
+
+    def test_campos_vacios_y_sap_con_espacios(self):
+        r = self._crear(nombre="  ", sap="01 23")
+        self.assertContains(r, "El nombre es obligatorio")
+        self.assertContains(r, "no admite espacios")
+        self.assertFalse(Cliente.objects.exists())
+
+    def test_mismo_rut_con_otro_sap_avisa(self):
+        Cliente.objects.create(codigo_sap="0100999", rut=rut_ok(76123456), nombre="Exportadora Sur")
+        r = self.client.post(self.url, {"nombre": "Exportadora Sur Ltda.", "rut": rut_ok(76123456),
+                                        "codigo_sap": "0100123"}, follow=True)
+        self.assertContains(r, "Ese RUT ya tenía otros códigos SAP: 0100999")
+        self.assertEqual(Cliente.objects.count(), 2)
+
+    def test_solo_documentacion(self):
+        for usuario, perfil in (("vent.zoe", P.VENTANILLA), ("cons.leo", P.CONSULTA),
+                                ("fin.ivo", P.CONTROL_POSTERIOR)):
+            crear_usuario(usuario, perfil)
+            self.client.login(username=usuario, password="clave-de-prueba")
+            self.assertEqual(self.client.get(self.url).status_code, 403)
+            self.assertEqual(self._crear().status_code, 403)
+        self.assertFalse(Cliente.objects.exists())
