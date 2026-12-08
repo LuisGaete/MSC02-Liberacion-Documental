@@ -1,0 +1,9 @@
+[Unit]
+Description=MSC-02 · respaldo de base y documentos
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=msc02
+WorkingDirectory=/opt/msc02
+ExecStart=/opt/msc02/deploy/respaldo.sh

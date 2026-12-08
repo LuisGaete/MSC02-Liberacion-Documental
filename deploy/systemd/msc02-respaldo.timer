@@ -1,0 +1,10 @@
+# Cada 15 minutos: el RPO (datos que se pueden perder) queda en 15 min como máximo (RNF07).
+[Unit]
+Description=MSC-02 · respaldo cada 15 minutos
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+
+[Install]
+WantedBy=timers.target

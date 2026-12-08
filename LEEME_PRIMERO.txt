@@ -1,0 +1,54 @@
+MSC-02 · Gestion de liberacion documental
+Proyecto Integrado TIHV43 · P14-C2 · G02 · CRL Integra
+==============================================================
+
+INSTALACION EN UN COMPUTADOR NUEVO (Windows)
+
+1. Instale Python 3.12 o superior desde https://www.python.org/downloads/
+   En la primera pantalla del instalador marque "Add python.exe to PATH".
+
+2. Descomprima este ZIP (clic derecho > "Extraer todo"), por ejemplo en C:\MSC02
+
+3. OPCION A - Doble clic en iniciar_msc02.bat
+   Si Windows muestra "Windows protegio su PC": "Mas informacion" > "Ejecutar de todas formas".
+   Si muestra "Control Inteligente de Aplicaciones ha bloqueado...", use la OPCION B.
+
+   OPCION B - Comandos (funciona siempre)
+   Abra la carpeta que contiene manage.py, clic derecho en un espacio vacio >
+   "Abrir en Terminal", y ejecute uno por uno:
+
+     py -3 -m venv .venv
+     .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+     .\.venv\Scripts\python.exe manage.py migrate
+     .\.venv\Scripts\python.exe manage.py cargar_demo
+     .\.venv\Scripts\python.exe manage.py runserver
+
+   (Si "py" no se reconoce, use "python" en su lugar.)
+   Las veces siguientes basta con el ultimo comando.
+
+4. Abra http://127.0.0.1:8000 en el navegador.
+
+   Usuarios de demo (contrasena de todos: msc02demo)
+   doc.ana      Documentacion: importar clientes, reglas de exencion
+   doc.bruno    Documentacion (segundo analista, conflicto de versiones)
+   vent.carla   Ventanilla: consulta, entrega, rechazo
+   vent.pedro   Ventanilla (segunda ventanilla)
+   cons.diego   Consulta: seguimiento diario, auditoria (solo lectura)
+   fin.elena    Control posterior (Finanzas): revisar entregas e imputar
+   ti.admin     TI (sitio tecnico /ti/)
+
+5. Para apagar el sistema: Ctrl+C en la Terminal, o cierre la ventana.
+
+Archivos de demo (se crean en la carpeta datos_demo con cargar_demo):
+   clientes_demo.xlsx           Excel para importar (10 filas, 2 con error)
+   respaldo_finanzas_demo.pdf   Respaldo para activar reglas
+   ejecutable_renombrado.pdf    Archivo falso que el sistema debe rechazar
+   token_estacion_demo.txt      Credencial de la estacion de contingencia
+   claves_api_demo.txt          Claves de la API (CSS, MSC 360, MSC Go)
+
+Pruebas automaticas:  .\.venv\Scripts\python.exe manage.py test   (111 pruebas)
+
+Mas detalles: README.md
+Guiones de las revisiones: docs\DEMO_SPRINT1.md, DEMO_SPRINT2.md y DEMO_SPRINT3.md
+Decisiones tecnicas para la defensa: docs\DECISIONES.md
+Contrato de la API: docs\openapi.yaml

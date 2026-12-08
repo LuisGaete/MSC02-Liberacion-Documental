@@ -222,6 +222,52 @@ un cambio de regla a mitad de la medición, y reporta p50 y p95. En el equipo de
 p95 ≈ 3 ms (objetivo < 2 s) y API p95 ≈ 8 ms (objetivo < 300 ms). Es una medición local: en producción
 se repite en un ambiente equivalente, porque la red y el servidor cambian los números.
 
+### 24. Diseño visual tomado del prototipo de interfaz
+
+Se adoptó el diseño del prototipo del grupo (paleta naval #001A2C / #002B49 / #003A66, azul
+#0A58CA, dorado #D4AF37, tipografía del sistema, pestañas con código UI y sprint, tarjetas
+blancas con borde suave). Solo se tomó lo visual: el prototipo no tenía lógica y no se fusionó
+su código. Se mantuvieron los cuatro perfiles de MSC-01 (sin un quinto perfil de supervisor),
+los datos ficticios y la paleta validada del gráfico de UI-07, que no se reemplaza por la de marca.
+Las pestañas se muestran según el perfil; ocultar una pestaña no es el control de acceso, que
+sigue en el servidor (`perfil_requerido`).
+
+### 25. Montaje en servidor: Nginx, Gunicorn, PostgreSQL y temporizadores (RNF06, RNF07, S-04)
+
+El sistema se monta en una VM Ubuntu 24.04 con Nginx como única entrada (HTTPS con Let's Encrypt),
+Gunicorn por socket interno y PostgreSQL solo local. Con `DEBUG=0` se exigen cookies seguras,
+sesión de 30 min sin uso y una `SECRET_KEY` propia; `cargar_demo` se niega a usar la contraseña de
+demo. El respaldo corre cada 15 min (RPO) y la restauración se ensaya en una base PostgreSQL
+aislada (`respaldo restaurar`), verificando hashes, claves foráneas, conteos y evidencias. Un
+temporizador revisa cada 5 min seis umbrales (salud, tiempo de respuesta, antigüedad del respaldo,
+disco, memoria y certificado). La salud responde 503 si la base no contesta. Archivos en `deploy/`;
+pasos en el manual de montaje.
+
+### 26. MongoDB según el §9: esquema validado, solo inserción y cadena de hashes (RF15, RNF03, CP-13)
+
+La auditoría se publica en `eventos_auditoria` con la estructura del §9 (`_id`, `schema_version`,
+`tipo`, `ocurrido_en`, `actor`, `correlacion`, `detalle`, `integridad`). `preparar_mongo` crea la
+validación de esquema, los índices de Q-01 y Q-02, un índice único por agregado y secuencia, el
+índice de retención (6 años, propuesta a validar con el cliente) y dos cuentas: `msc02_publicador`
+(insertar y leer) y `msc02_lector` (leer). El publicador ya no hace upsert: inserta, y un
+reintento choca con la clave única. Cada documento guarda el hash SHA-256 de su contenido
+canónico, el hash del anterior del mismo agregado y su secuencia; `verificar_auditoria` recalcula
+la cadena y la compara con el outbox de SQL. Como el contenido se deriva solo del outbox, MongoDB
+se reconstruye idéntico con `publicar_outbox --todos`. La vigilancia alerta si un evento lleva más
+de 5 minutos sin publicarse. Limitación: el actor no guarda el perfil efectivo del momento,
+porque el outbox registra solo el subject.
+
+### 27. Alta individual de clientes (mejora detectada al probar, RF16)
+
+El diseño de la EVA 2 cargaba el maestro solo por importación (UI-01). Al usar el sistema se vio
+que, para un cliente suelto, armar un Excel de una fila es engorroso. Se agregó "Nuevo cliente"
+(`/clientes/nuevo/`, solo Documentación) con las mismas reglas que la importación: RUT con dígito
+verificador válido, código SAP único y sin espacios (se guarda como texto, con ceros iniciales) y
+nombre obligatorio. No marca exenciones: la condición VIP sigue entrando solo como regla con
+respaldo de Finanzas. Se registra el evento CLIENTE_CREADO en la misma transacción. Si dos
+personas crean el mismo SAP a la vez, la restricción única de la base impide el duplicado. Si el
+RUT ya tenía otro código SAP, se crea igual (un cliente puede tener varios) pero se avisa.
+
 ### Limitaciones conocidas del Sprint 3
 
 - La administración de credenciales y perfiles es por comando (simula el procedimiento de TI); no hay

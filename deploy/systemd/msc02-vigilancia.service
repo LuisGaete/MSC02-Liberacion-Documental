@@ -1,0 +1,7 @@
+[Unit]
+Description=MSC-02 · revision de umbrales
+
+[Service]
+Type=oneshot
+User=msc02
+ExecStart=/opt/msc02/deploy/vigilar.sh
