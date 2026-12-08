@@ -9,7 +9,7 @@
   </div>
   <h1>Ingresar</h1>
   <p class="sub">Use su cuenta de MSC-01 (simulada).</p>
-  {% if form.errors %}<ul class="mensajes"><li class="m-error">Usuario o contraseña incorrectos.</li></ul>{% endif %}
+  {% if form.errors %}<ul class="mensajes"><li class="m-error">{% if form.bloqueado %}Demasiados intentos fallidos. Espere 15 minutos e intente de nuevo.{% else %}Usuario o contraseña incorrectos.{% endif %}</li></ul>{% endif %}
   <form method="post">
     {% csrf_token %}
     <p><label for="id_username">Usuario</label><input type="text" name="username" id="id_username" autofocus required></p>

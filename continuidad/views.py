@@ -11,6 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from clientes.models import Cliente
+from identidad import ingreso
 from identidad import perfiles as P
 from identidad.models import UsuarioReferencia
 from identidad.permisos import perfil_requerido
@@ -30,13 +31,21 @@ def _autenticar(request):
     if estacion is None:
         return None, None, JsonResponse({"error": "Estación no inscrita o credencial inválida."}, status=401)
     encabezado = request.headers.get("Authorization", "")
-    usuario = None
+    usuario, nombre = None, ""
     if encabezado.startswith("Basic "):
         try:
             nombre, clave = base64.b64decode(encabezado[6:]).decode().split(":", 1)
-            usuario = authenticate(request, username=nombre, password=clave)
         except (ValueError, UnicodeDecodeError):
-            usuario = None
+            nombre = ""
+        else:
+            # Mismo límite de intentos que la pantalla de ingreso (5 fallos: 15 minutos).
+            if ingreso.esta_bloqueado(nombre):
+                return None, None, JsonResponse({"error": ingreso.MENSAJE_BLOQUEO}, status=429)
+            usuario = authenticate(request, username=nombre, password=clave)
+            if usuario is None:
+                ingreso.registrar_fallo(nombre)
+            else:
+                ingreso.limpiar(nombre)
     if usuario is None:
         return None, None, JsonResponse({"error": "Reautentíquese con su cuenta corporativa."}, status=401)
     if not P.tiene_perfil(usuario, P.VENTANILLA):
