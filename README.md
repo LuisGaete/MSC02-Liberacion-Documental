@@ -182,18 +182,18 @@ En el sistema central, la solicitud aparece en **Contingencia**. Ventanilla la r
 
 ---
 
-## Montaje en un servidor (Ubuntu 24.04)
+## Montaje en el servidor del curso
 
-Para dejar el sistema en internet con HTTPS se usa la carpeta `deploy/` y el manual
-"MSC-02 · Manual de montaje en servidor". Resumen:
+El sistema está publicado en **https://crl-integra.alumnos.itlopez.com** (Debian 12, 10.52.0.10;
+el HTTPS lo pone el proxy del docente). Pasos completos en `docs/MONTAJE_SERVIDOR.md`. Archivos:
 
 | Archivo | Para qué |
 |---|---|
 | `requirements-produccion.txt` | Dependencias del servidor (PostgreSQL + Gunicorn) |
 | `deploy/env.produccion.example` | Plantilla del `.env` con `DEBUG=0`, dominio y base |
 | `deploy/systemd/msc02.service` | Gunicorn como servicio (socket interno) |
-| `deploy/nginx/msc02.conf` | Nginx: única entrada, CSS y límite de 12 MB por subida |
-| `deploy/respaldo.sh` + `msc02-respaldo.timer` | Respaldo cada 15 min; retención 48 h y diarios 14 días |
+| `deploy/nginx/msc02.conf` | Nginx en el puerto 80 detrás del HTTPS del curso: CSS y límite de 12 MB por subida |
+| `deploy/respaldo.sh` + `msc02-respaldo.timer` | Respaldo cada 15 min (retención 48 h y diarios 14 días), con copia a `/srv/datos` para restaurar en la 10.52.0.11 |
 | `deploy/vigilar.sh` + `msc02-vigilancia.timer` | Siete umbrales revisados cada 5 min (incluye la cola de auditoría) |
 | `deploy/mongo/mongod.conf` | MongoDB solo local, con usuario y clave, 0,5 GB de caché |
 | `deploy/systemd/msc02-outbox.service` | Publica la auditoría en MongoDB cada 30 s |
