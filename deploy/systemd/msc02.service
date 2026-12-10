@@ -2,7 +2,9 @@
 [Unit]
 Description=MSC-02 · aplicacion web (Gunicorn)
 After=network.target postgresql.service
-Requires=postgresql.service
+# Wants (no Requires): si PostgreSQL se detiene, la aplicación sigue arriba y responde 503
+# en vez de caerse con la base (hallazgo de la prueba de caídas, EVA 3).
+Wants=postgresql.service
 
 [Service]
 Type=simple
