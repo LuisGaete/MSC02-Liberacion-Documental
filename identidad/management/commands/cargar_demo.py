@@ -9,7 +9,9 @@ Crea:
 - datos_demo/clientes_demo.xlsx: 10 filas, 1 con RUT inválido y 1 sin SAP (CP-01),
 - datos_demo/respaldo_finanzas_demo.pdf: respaldo ficticio para activar reglas,
 - datos_demo/ejecutable_renombrado.pdf: archivo falso para probar el rechazo,
-- una estación de contingencia inscrita (token en datos_demo/token_estacion_demo.txt).
+- una estación de contingencia inscrita (token en datos_demo/token_estacion_demo.txt),
+- el escenario de prueba de `cargar_escenario` (clientes 0200001-0200004, reglas, bookings y una
+  entrega), para ejecutar los casos del plan sin preparación. Use --sin-escenario para omitirlo.
 
 Todos los datos son ficticios (condición transversal del curso).
 """
@@ -55,8 +57,10 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--clave", default=CONTRASENA_DEMO,
                             help="Contraseña común de los usuarios de demo. Obligatoria en un servidor (DEBUG=0).")
+        parser.add_argument("--sin-escenario", action="store_true",
+                            help="No cargar el escenario de prueba (clientes 0200001-0200004, reglas y una entrega).")
 
-    def handle(self, *args, clave, **opciones):
+    def handle(self, *args, clave, sin_escenario=False, **opciones):
         from django.core.management.base import CommandError
         if not settings.DEBUG and clave == CONTRASENA_DEMO:
             raise CommandError("En un servidor público no se usa la contraseña de demo: "
@@ -105,6 +109,10 @@ class Command(BaseCommand):
                     claves.append(f"{nombre}: {clave_api}")
             if claves:
                 (carpeta / "claves_api_demo.txt").write_text("\n".join(claves) + "\n", encoding="utf-8")
+
+        if not sin_escenario:
+            from django.core.management import call_command
+            call_command("cargar_escenario", stdout=self.stdout)
 
         self.stdout.write(self.style.SUCCESS("Datos de demo listos."))
         if crear_consumidor:
