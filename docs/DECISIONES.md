@@ -270,11 +270,33 @@ respaldo de Finanzas. Se registra el evento CLIENTE_CREADO en la misma transacci
 personas crean el mismo SAP a la vez, la restricción única de la base impide el duplicado. Si el
 RUT ya tenía otro código SAP, se crea igual (un cliente puede tener varios) pero se avisa.
 
+### 28. Límite de intentos de ingreso (RNF01)
+
+Cinco fallos seguidos con el mismo usuario lo bloquean 15 minutos, en la pantalla de ingreso y en la
+sincronización de la estación (HTTP Basic, responde 429). Se cuenta por **usuario** y no por IP:
+detrás del proxy HTTPS del curso todos llegan con la misma IP, y bloquear por IP dejaría fuera a toda
+la sala. El contador vive en la base (`IntentoIngreso`) para que lo compartan los tres procesos de
+Gunicorn, y se actualiza con `SELECT ... FOR UPDATE` para que dos intentos simultáneos no se pisen.
+Un ingreso correcto lo borra. Los usuarios de demostración conservan una contraseña común a propósito:
+sirven para probar cada rol; con usuarios reales cada uno tendría la suya en MSC-01.
+
+### 29. Datos semilla que alcanzan para el plan de pruebas
+
+Los casos del plan de pruebas deben poder ejecutarse con los datos semilla, sin preparación
+adicional. Hasta ahora `cargar_demo` dejaba usuarios y archivos, y había que importar
+clientes y crear una regla antes de atender. Se agregó `cargar_escenario` (lo llama `cargar_demo`):
+4 clientes con códigos `02000xx`, una regla activa, una solo de exportación, un borrador sin respaldo,
+bookings y una entrega para Control posterior. Se crea con los servicios de siempre, así que pasa por
+las mismas validaciones y queda auditado. Los códigos son distintos de los de `clientes_demo.xlsx`
+para que CP-01 siga mostrando 8 clientes nuevos. Es repetible y no toca usuarios, token de la
+estación ni claves de API, por eso se puede ejecutar en un servidor ya montado.
+
 ### Limitaciones conocidas del Sprint 3
 
 - La administración de credenciales y perfiles es por comando (simula el procedimiento de TI); no hay
   pantalla para crearlas, a propósito: MSC-02 no administra identidades.
-- La verificación automática de la restauración está implementada para SQLite; en PostgreSQL el
-  respaldo se genera con `pg_dump` y la restauración aislada se hace con TI.
+- La restauración verificada (CP-24) se ensayó en la máquina 10.52.0.11 del curso; en producción el
+  RPO de 15 minutos debería darlo la recuperación continua (PITR) del servicio administrado, a
+  validar con TI.
 - El límite de tasa usa la base de datos para contar; con varios servidores en producción conviene
   moverlo al API Gateway corporativo o a una caché compartida.

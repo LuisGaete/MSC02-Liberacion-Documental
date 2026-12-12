@@ -23,7 +23,7 @@ python manage.py runserver
 
 | # | Quién | Qué se hace | Qué debe verse | Caso |
 | --- | --- | --- | --- | --- |
-| 1 | Rodrigo | Carla busca "Andes" → elige el cliente → booking `BK-7781`, Exportación → Consultar | Decisión `DEC-2026-00000001`: "Liberado · regla versión 1", ventana de 30 minutos | CP-06, CP-07 |
+| 1 | Rodrigo | Carla busca "Andes" → elige el cliente → booking `BK-7781`, Exportación → Consultar | Decisión `DEC-2026-…` (número correlativo; la entrega del escenario de prueba usa el primero): "Liberado · regla versión 1", ventana de 30 minutos | CP-06, CP-07 |
 | 2 | Rodrigo | Pedro consulta el mismo booking | Ambos ven el aviso "Atención en curso: … abrió este booking" | CP-30 |
 | 3 | Cristian | Carla guarda la preparación sin poder y con aduanas "No verificado" e intenta confirmar | Bloqueo: "falta adjuntar el poder notarial; aduanas no verificadas" | CP-09 |
 | 4 | Cristian | Carla intenta subir `ejecutable_renombrado.pdf` como poder | Rechazo: tipo validado por contenido | CP-08 |

@@ -17,6 +17,24 @@ Guacamole (https://aula.alumnos.itlopez.com), conexión SSH, como `root`.
 > Las claves de Guacamole, de `root` y del `.env` nunca van al repositorio (es público), al informe
 > ni a la presentación. En los comandos, todo lo que está entre `< >` se reemplaza.
 
+## Prerrequisitos
+
+- Una máquina **Debian 12** (o Ubuntu 22.04/24.04) con acceso `root`, salida a internet para `apt`,
+  `pip` y GitHub, y al menos 2 GB de RAM y 5 GB libres.
+- Para MongoDB 8: procesador con **AVX** (Parte 1 lo comprueba). Sin AVX, el sistema funciona igual
+  y la auditoría queda en PostgreSQL.
+- Un nombre de dominio que apunte al puerto 80 de la máquina (en el curso lo da el proxy HTTPS del
+  docente). Sin dominio, usar la IP en `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` con `http://`.
+- Para el ensayo de restauración: una segunda máquina igual (Parte 10). Es opcional para levantar el
+  sistema.
+
+**Secretos.** Se generan en el propio servidor y se guardan solo en `/opt/msc02/.env` (permiso
+`600`, dueño `msc02`). Nunca se escriben en el repositorio, el informe ni la presentación. Son cinco:
+clave de la base (`DB_PASSWORD`), `SECRET_KEY`, clave del administrador de MongoDB, clave del
+publicador y clave del lector. Para generar cada una:
+`python3 -c "import secrets; print(secrets.token_urlsafe(24))"` (en MongoDB usar solo letras, números
+y guiones).
+
 ---
 
 ## Lunes · Parte 1 · Preparar el servidor principal (10.52.0.10)
@@ -40,6 +58,22 @@ sudo -u postgres psql -c "CREATE DATABASE msc02 OWNER msc02;"
 ```
 
 `CREATEDB` permite el ensayo de restauración en una base aparte, sin tocar la que está en uso.
+
+**Comprobar que la base use UTF-8** (la auditoría guarda tildes y eñes):
+
+```bash
+sudo -u postgres psql -tAc "SHOW server_encoding;"     # debe decir UTF8
+```
+
+Si dice `SQL_ASCII` (pasa en máquinas o contenedores con idioma `C`), en una instalación **nueva y
+todavía vacía** se recrea el cluster con UTF-8 y se repiten los dos comandos de arriba:
+
+```bash
+pg_dropcluster --stop 15 main
+pg_createcluster 15 main --locale=C.UTF-8 --start
+```
+
+`pg_dropcluster` borra todos los datos de PostgreSQL: solo se usa antes de cargar el sistema.
 
 ## Lunes · Parte 3 · MongoDB 8.0 (solo si hay AVX)
 
@@ -80,12 +114,26 @@ sudo -u msc02 nano .env
 Completar `SECRET_KEY`, `DB_PASSWORD` (Parte 2) y, si hay MongoDB, la clave del publicador en
 `MONGO_URI`. Si no hay MongoDB, borrar la línea `MONGO_URI`. El dominio ya viene puesto.
 
+| Variable | Valor en el servidor del curso | Qué controla |
+|---|---|---|
+| `DEBUG` | `0` | Producción: exige HTTPS, cookies seguras y `SECRET_KEY` propia |
+| `SECRET_KEY` | la generada arriba (40 caracteres o más) | Firma de sesiones y formularios |
+| `ALLOWED_HOSTS` | `crl-integra.alumnos.itlopez.com` | Dominios aceptados |
+| `CSRF_TRUSTED_ORIGINS` | `https://crl-integra.alumnos.itlopez.com` | Origen aceptado para formularios |
+| `DB_ENGINE`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | `postgres`, `msc02`, `msc02`, clave de la Parte 2, `localhost`, `5432` | Conexión a PostgreSQL |
+| `ALMACEN_PRIVADO` | `/var/lib/msc02/almacen_privado` | Carpeta de cédulas, poderes y respaldos |
+| `SESION_MINUTOS` | `30` | Cierre de sesión por inactividad |
+| `HSTS_SEGUNDOS` | `3600` | Tiempo que el navegador recuerda usar HTTPS |
+| `MONGO_URI`, `MONGO_DB`, `MONGO_RETENCION_DIAS` | cuenta `msc02_publicador`, `msc02_auditoria`, `2190` | Auditoría en MongoDB (opcional) |
+
 ## Lunes · Parte 6 · Base de datos, datos de demostración y MongoDB
 
 ```bash
 sudo -u msc02 .venv/bin/python manage.py migrate
 sudo -u msc02 .venv/bin/python manage.py collectstatic --noinput
 sudo -u msc02 .venv/bin/python manage.py cargar_demo --clave '<clave-demo-propia>'
+# (cargar_demo ya incluye el escenario de prueba. En un servidor que ya tiene datos, se carga
+#  sin tocar usuarios, token ni claves: sudo -u msc02 .venv/bin/python manage.py cargar_escenario)
 # Solo si hay MongoDB:
 cp deploy/mongo/mongod.conf /etc/mongod.conf && systemctl restart mongod
 sudo -u msc02 .venv/bin/python manage.py preparar_mongo --uri-admin "mongodb://admin:<clave-admin-mongo>@localhost:27017/?authSource=admin" --clave-publicador <clave-publicador> --clave-lector <clave-lector>
@@ -107,6 +155,21 @@ curl -H "Host: crl-integra.alumnos.itlopez.com" http://127.0.0.1/continuidad/api
 
 La última línea debe responder `{"ok": true, ...}`. Abrir **https://crl-integra.alumnos.itlopez.com**
 e ingresar con `vent.carla` y la clave de demostración de la Parte 6.
+
+### Verificación posterior al despliegue
+
+| # | Comprobación | Resultado esperado |
+|---|---|---|
+| 1 | `systemctl is-active msc02 nginx postgresql` (y `mongod msc02-outbox` si hay MongoDB) | `active` en cada uno |
+| 2 | `curl -s -H "Host: crl-integra.alumnos.itlopez.com" http://127.0.0.1/continuidad/api/salud/` | `{"ok": true, ...}` |
+| 3 | Ingresar con `doc.ana`, `vent.carla`, `cons.diego` y `fin.elena` | Cada uno ve solo las pestañas de su perfil |
+| 4 | Como `vent.carla`: buscar `0200001`, booking `BK-SEM-0002`, Exportación, Consultar | "Liberado: exento de pago" (escenario de prueba) |
+| 5 | Como `fin.elena`: Control posterior | Aparece la entrega `BL-SEM-0001` |
+| 6 | `systemctl restart msc02` y volver a abrir la decisión del paso 4 | Sigue ahí: los datos persisten al reiniciar |
+| 7 | `sudo -u msc02 .venv/bin/python manage.py publicar_outbox --estado` | `"pendientes": 0` al cabo de 30 s (si hay MongoDB) |
+| 8 | `sudo -u msc02 .venv/bin/python manage.py test` | 145 pruebas OK |
+
+Si algo no da lo esperado, ver **Problemas frecuentes** al final.
 
 ---
 
@@ -234,3 +297,6 @@ disco, memoria y certificado).
 | La copia no llega a la 10.52.0.11 (`Permission denied (publickey)`) | Revisar que la línea de `authorized_keys` en la 10.52.0.11 sea igual a `id_ed25519.pub` de la 10.52.0.10 |
 | `ssh-keyscan: unknown option -- q` | Esta versión no tiene `-q`: usar `ssh-keyscan -t ed25519 10.52.0.11 2>/dev/null` |
 | `permission denied to create database` en la restauración | `sudo -u postgres psql -c "ALTER ROLE msc02 CREATEDB;"` |
+| Error al guardar con tildes: `character ... has no equivalent in encoding "SQL_ASCII"` | La base no es UTF-8: Parte 2, "Comprobar que la base use UTF-8" (en una instalación nueva) |
+| `cargar_escenario` dice que falta un usuario | Ejecutar antes `cargar_demo --clave '<clave-demo-propia>'` |
+| Desde la 10.52.0.11, cada petición al sitio tarda 5 s exactos | La consulta DNS IPv6 se agota: agregar a `/etc/hosts` la línea `<IP pública del sitio> crl-integra.alumnos.itlopez.com` |

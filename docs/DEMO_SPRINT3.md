@@ -30,7 +30,7 @@ Tenga a mano `datos_demo\claves_api_demo.txt`.
 | 10 | Cristian | `perfil vent.carla --retirar VENTANILLA --ticket TI-2210 --ejecutor ti.admin`; Carla recarga la consulta | 403 en la siguiente petición; Auditoría muestra ticket, ejecutor y perfil | CP-20 |
 | 11 | Cristian | `respaldo crear` y `respaldo restaurar respaldos\<carpeta>` | Informe con `aprobado: true`, archivos verificados, RTO observado y RPO | CP-24 |
 | 12 | Rodrigo | `medir_rendimiento` | p95 de ventanilla y API bajo objetivo, con 2.500 liberaciones sintéticas | CP-27 |
-| 13 | Rodrigo | `python manage.py test` | 141 pruebas OK | todos |
+| 13 | Rodrigo | `python manage.py test` | 145 pruebas OK | todos |
 
 ## Evidencia para el informe EVA 3
 

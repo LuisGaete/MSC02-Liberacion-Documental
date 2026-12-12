@@ -102,13 +102,33 @@ Abra **http://127.0.0.1:8000** en el navegador.
 - `token_estacion_demo.txt`: credencial de la estación de contingencia `agencia-valpo-01`,
 - `claves_api_demo.txt`: claves de API de demo para Container Control System, MSC 360 y MSC Go.
 
+### Escenario de prueba (datos semilla)
+
+`cargar_demo` termina llamando a `cargar_escenario`, que deja el sistema listo para ejecutar los casos
+del plan **sin preparación adicional**. Usa los mismos servicios que las pantallas, así que todo pasa
+por las validaciones y queda en la auditoría:
+
+| Dato | Para qué caso |
+| --- | --- |
+| Cliente `0200001` Exportadora Los Andes Sur SpA, regla **activa** (ambas operaciones, un año) | Ventanilla con exención (CP-06 a CP-10), API con `vip: true` |
+| Cliente `0200002` Agroexportadora Limarí Ltda., regla en **borrador sin respaldo** | Una regla sin respaldo no rige (CP-03) |
+| Cliente `0200003` Comercial Bío Bío S.A., **sin regla** | Ventanilla sin exención, API con `vip: false` |
+| Cliente `0200004` Frutas del Elqui SpA, regla **solo exportación** | El alcance se respeta (importación: sin exención) |
+| Bookings `BK-SEM-0001` a `BK-SEM-0004` | Buscar por booking en ventanilla |
+| Entrega `BL-SEM-0001`, registrada por `vent.pedro` | Control posterior: `fin.elena` la revisa e imputa; métricas del día con datos |
+
+Los clientes del escenario usan códigos `02000xx`, distintos de los de `clientes_demo.xlsx`: la
+importación de CP-01 sigue mostrando 8 clientes nuevos. `cargar_escenario` se puede repetir sin
+duplicar, y en un servidor ya montado se ejecuta solo (no cambia usuarios, token de estación ni claves
+de API). Para una base sin escenario: `cargar_demo --sin-escenario`.
+
 ## Pruebas automatizadas
 
 ```powershell
 python manage.py test
 ```
 
-Resultado esperado: **141 pruebas, OK (9 omitidas)**. Las omitidas son las pruebas con hilos en
+Resultado esperado: **145 pruebas, OK (9 omitidas)**. Las omitidas son las pruebas con hilos en
 paralelo (CP-04, CP-18 y CP-31), que necesitan PostgreSQL (SQLite no ejecuta escrituras en paralelo),
 y las que necesitan un MongoDB real.
 
@@ -119,7 +139,7 @@ y las que necesitan un MongoDB real.
 2. `pip install -r requirements-postgres.txt`
 3. Copie `.env.example` como `.env` y cambie `DB_ENGINE=postgres` (y la contraseña).
 4. `python manage.py migrate`, `python manage.py cargar_demo`, `python manage.py test`
-   → **141 pruebas, OK (4 omitidas: la verificación automática de CP-24, que se ejecuta sobre SQLite, y
+   → **145 pruebas, OK (4 omitidas: la verificación automática de CP-24, que se ejecuta sobre SQLite, y
    las que necesitan un MongoDB real)**.
 
 ### Auditoría en MongoDB (opcional)
