@@ -10,6 +10,7 @@
 | Integrantes | Luis Gaete Jara · Rodrigo Pérez Jopia · Cristian Lobos Fuentes |
 | Modalidad | Presencial |
 | Versión | 1.1 |
+| Fecha de entrega | Jueves 10 de diciembre de 2026 |
 | Commit evaluado | El que marca la etiqueta `eva3-final` (`git checkout eva3-final`; el hash se ve con `git rev-parse eva3-final`) |
 | Repositorio | https://github.com/LuisGaete/MSC02-Liberacion-Documental |
 | Ambiente desplegado | https://crl-integra.alumnos.itlopez.com |
